@@ -1,0 +1,6 @@
+@import "./core/base.css";
+
+#loading {
+  text-align: center;
+  margin-top: 20vh;
+}
