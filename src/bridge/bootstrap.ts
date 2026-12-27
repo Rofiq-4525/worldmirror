@@ -2,7 +2,7 @@ import type {ShellBridge} from './shell'
 type Dataset = Record<string, unknown>
 type DataReader = (name: string) => Promise<Dataset>
 type Engine = {start: (data: Dataset, read: DataReader, shell: ShellBridge) => Promise<void>}
-type Identity = {bindCatalog: (data: Dataset) => Promise<Dataset>}
+type Identity = {validateDataset:(name:string,data:Dataset)=>void, bindCatalog: (data: Dataset) => Promise<Dataset>}
 // Both modules must share the same browser-native registry instance.
 const identity = (): Promise<Identity> => import(/* webpackIgnore: true */ '/core/identity.js')
 const engine = (): Promise<Engine> => import(/* webpackIgnore: true */ '/core/engine.js')
@@ -57,7 +57,9 @@ async function readData(name: string): Promise<Dataset> {
       }
     }
     if (name === "maps" && (!data?.gzip || typeof data.gzip !== "string")) throw Error("Invalid gzip");
-    return await (await identity()).bindCatalog(data);
+    const catalog=await identity()
+    catalog.validateDataset(name,data)
+    return await catalog.bindCatalog(data);
   } catch (cause) {
     throw Error(path + ": " + (cause instanceof Error ? cause.message : String(cause)), {cause});
   } finally {

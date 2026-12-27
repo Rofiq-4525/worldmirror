@@ -55,8 +55,10 @@ export function Editor({note,place,requiresUpload,save,done}:EditorProps) {
       await save({id:note?.id || crypto.randomUUID(),place:String(fields.get('place')),
         date:String(fields.get('date')),body:String(fields.get('body')),photo})
       if (form.isConnected) done()
-    } catch {
-      setError('Could not save. Check storage or connection.')
+    } catch (reason) {
+      setError(reason instanceof Error && reason.name==='NoteConflict'
+        ? 'This note changed in another tab. Copy your draft before reopening the latest note.'
+        : 'Could not save. Check storage or connection.')
       setBusy(false)
     }
   }

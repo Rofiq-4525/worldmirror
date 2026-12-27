@@ -16,7 +16,7 @@ test('static export contains the Next shell and unchanged assets only',()=>{
   const html=readFileSync('out/index.html','utf8')
   assert.match(html, /_next\/static/)
   assert.match(html, /id="loading"/)
-  for(const name of ['engine','explorer/globe','identity','registry','storage']){
+  for(const name of ['engine','explorer/globe','identity','validation','registry','storage']){
     const file='core/'+name+'.js'
     assert.deepEqual(readFileSync('out/'+file),readFileSync(file))
   }
@@ -25,5 +25,5 @@ test('static export contains the Next shell and unchanged assets only',()=>{
     const file='data/'+name+'.json'
     assert.deepEqual(readFileSync('out/'+file),readFileSync(file))
   }
-  for(const file of ['.env','AGENTS.md','tests','docs','core/migration.js'])assert.equal(existsSync('out/'+file),false)
+  for(const file of ['.env','AGENTS.md','tests','docs','core/migration.js','core/transfer.js','scripts/transfer.mjs'])assert.equal(existsSync('out/'+file),false)
 })

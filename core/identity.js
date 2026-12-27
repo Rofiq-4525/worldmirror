@@ -1,3 +1,5 @@
+import {checkRow} from './validation.js'
+export {validateDataset} from './validation.js'
 import {registry} from './registry.js'
 
 // The digest verifies a known revision. It is never used as the record ID.
@@ -26,16 +28,44 @@ export async function bindCatalog(data) {
     if (!Object.hasOwn(data,key)) continue
     const slots = new Array(definitions.length)
     const byHash = new Map(definitions.map(row=>[row.sha256,row]))
+    const byId=new Map(definitions.map(row=>[row.id,row]))
     const seen = new Set()
-    for (const row of data[key]) {
-      const bytes = new TextEncoder().encode(JSON.stringify(row))
-      const digest = await crypto.subtle.digest('SHA-256',bytes)
-      const hash = Array.from(new Uint8Array(digest), x=>x.toString(16).padStart(2,'0')).join('')
-      const def = byHash.get(hash)
-      if (!def) continue // Unregistered insert or edit: quarantine until reviewed.
-      if (seen.has(def.id)) throw Error('Duplicate catalog entry in '+key)
+    for (const raw of data[key]) {
+      let row=raw,def
+      const marker=Array.isArray(raw)?raw.at(-1):null
+      const tagged=key==='cmSeed'?Object.hasOwn(raw,'permanentId')
+        :key==='cmTopics'?typeof raw==='object'
+        :marker!==null&&typeof marker==='object'&&!Array.isArray(marker)
+      if(tagged){
+        const id=key==='cmSeed'?raw.permanentId:key==='cmTopics'?raw.id:marker.id
+        def=byId.get(id)
+        if(!def)throw Error('Unknown permanent ID in '+key)
+        if(key==='cmSeed'){
+          row={...raw}
+          delete row.permanentId
+        }else if(key==='cmTopics')row=raw.label
+        else row=raw.slice(0,-1)
+        if(key==='wmCourses'){
+          const lessons=new Map()
+          for(const lesson of row.slice(3)){
+            const lessonId=lesson.at(-1)?.id
+            if(!def.lessons.includes(lessonId)||lessons.has(lessonId))throw Error('Invalid lesson ID')
+            lessons.set(lessonId,lesson.slice(0,-1))
+          }
+          row=[...row.slice(0,3),...def.lessons.map(id=>lessons.get(id))]
+        }
+      }else{
+        // Only exact, frozen v1 records may be resolved without an explicit ID.
+        const bytes = new TextEncoder().encode(JSON.stringify(row))
+        const digest = await crypto.subtle.digest('SHA-256',bytes)
+        const hash = Array.from(new Uint8Array(digest), x=>x.toString(16).padStart(2,'0')).join('')
+        def=byHash.get(hash)
+        if(!def)continue
+      }
+      if(seen.has(def.id))throw Error('Duplicate catalog entry in '+key)
+      checkRow(key,row,def,tables)
       seen.add(def.id)
-      slots[def.legacy] = row
+      slots[def.legacy]=row
     }
     if (key==='cmSeed') data[key]=slots.filter(Boolean)
     else data[key]=slots

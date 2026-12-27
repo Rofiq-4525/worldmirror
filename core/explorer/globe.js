@@ -1,3 +1,4 @@
+import {validateBoundaries} from '../validation.js'
 export function createGlobe({readData,wmData,rememberMap,record,personalWorld,atlas,region,navigate,$,
  personalButton,myCountries,atlasUrl,personalRegion,all,regionName,LEVEL_LABEL,childOf,myLevel,mapViews,currentKey}) {
 // Natural Earth 1:10m Admin 1 (public domain), simplified.
@@ -7,7 +8,7 @@ let boundaryCache
 function boundaries(){
  if(!boundaryCache)boundaryCache=(async()=>{
  const bytes=Uint8Array.from(atob((await readData("maps")).gzip),c=>c.charCodeAt(0))
- return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json()
+ return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json().then(validateBoundaries)
  })().catch(error=>{boundaryCache=null;throw error})
  return boundaryCache
 }

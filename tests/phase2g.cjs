@@ -52,7 +52,7 @@ require('./browser.cjs')('2G', async ({open,ev,click,until,go,send,wait,fixtures
   await until(quiz)
   assert.equal(await ev('location.hash'),'#/quiz/'+courses[0].quiz)
   assert.deepEqual((await stored()).done,courses[0].lessons)
-  const correct = wmCourses[0].slice(3).map(row=>row[5])
+  const correct = wmCourses[0].slice(3,-1).map(row=>row[5])
   for (const n of correct) await answer(n)
   await until('document.querySelector(".csBody h2")?.textContent==="Score · 2 / 2"')
   await action('retry')

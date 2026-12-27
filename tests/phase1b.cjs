@@ -11,7 +11,18 @@ async function imports(){
     const source=copy(name)
     for(const rows of Object.values(source))rows.reverse()
     catalog[name]=await bindCatalog(source)
-    assert.deepEqual(catalog[name],copy(name))
+    // Compare every rendered field to source order, excluding the new ID metadata.
+    const expected=copy(name)
+    for(const [key,rows] of Object.entries(expected)){
+      expected[key]=rows.map(row=>{
+        if(key==='cmSeed'){delete row.permanentId;return row}
+        if(key==='cmTopics')return row.label
+        row.pop()
+        if(key==='wmCourses')for(const lesson of row.slice(3))lesson.pop()
+        return row
+      })
+    }
+    assert.deepEqual(catalog[name],expected)
   }
   const book=copy('library')
   book.wmBooks.splice(0,1,['new',0,'new','x','y','z'])

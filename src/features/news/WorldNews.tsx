@@ -27,9 +27,12 @@ export function WorldNews({route,session,brief}: Props) {
     const next = new Set(following)
     if (next.has(value)) next.delete(value)
     else next.add(value)
+    if(!route.save([...next])){
+      window.alert('Could not save. Check storage or reload to see changes from another tab.')
+      return
+    }
     session.following = next
     setFollowing(next)
-    route.save([...next])
   }
   function change(patch: Partial<Filters>) {
     session.filters = {...filters,...patch}

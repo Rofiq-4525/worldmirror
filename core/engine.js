@@ -359,7 +359,7 @@ function worldNews(id){
   showDialog,close:()=>closeLayer(),
   open(i){navigate('#/world-news/'+i);return entry.key},
   back(fromFeed){if(fromFeed)history.back();else navigate('#/world-news')},
-  save(values){try{vault.write('news',values)}catch{}}
+  save(values){try{vault.write('news',values);return true}catch{return false}}
  })
 }
 
@@ -809,25 +809,36 @@ function notebookHost(title){
  return appRoot.querySelector('[data-notebook]')
 }
 function noteStore(){
- const owner=uid()
+ const owner=uid(),snapshot=notes
  return async (note,remove=false)=>{
   if(!me||owner!==uid())throw Error('Account changed')
-  const list=notes.filter(x=>x.id!==note.id)
-  if(!remove)list.unshift(note)
+  const expected=snapshot.find(item=>item.id===note.id)
+  let list
   if(cloud()){
+   list=notes.filter(x=>x.id!==note.id)
+   if(!remove)list.unshift(note)
    const ref=doc('users',owner,'notes',note.id)
    if(remove)await fb.deleteDoc(ref)
    else await fb.setDoc(ref,note)
-  }else await vault.savePersonal('notes',list)
+  }else list=await vault.editNote(db,owner,expected,note,remove)
   if(owner===uid())notes=list
  }
 }
-function book(){
+async function refreshNotes(){
+ const serial=epochNav,owner=uid()
+ const latest=cloud()?notes:await vault.personal('notes',owner)
+ if(serial!==epochNav||uid()!==owner)return false
+ notes=latest??[]
+ return true
+}
+async function book(){
  if(!me)return account(false,'book')
+ if(!await refreshNotes())return
  shell.notebook.list(notebookHost('My travel diary'),notes,noteStore())
 }
-function write(id){
+async function write(id){
  if(!me)return account(false,'write/'+(id||''))
+ if(!await refreshNotes())return
  const note=notes.find(x=>x.id===id)
  const area=region(id)||(id?.startsWith('geo-')&&atlas.has(id.slice(4))?{name_bn:atlas.get(id.slice(4)).label}:region(myDistrict))
  shell.notebook.edit(notebookHost(note?'Edit note':'New note'),{

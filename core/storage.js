@@ -18,6 +18,7 @@ export function createStorage(local) {
   const initial=get(sessionKey)
   let prefix, closed=false
   const blocked=new Set()
+  const observed=new Map()
   function invalidate() {
     if(closed)return
     closed=true
@@ -81,6 +82,7 @@ export function createStorage(local) {
       const k=key(name)
       try {
         const raw=get(k)
+        observed.set(k,raw)
         if(!raw)return fallback
         const record=JSON.parse(raw)
         if(record.revision!==revision)throw Error('Unknown revision')
@@ -93,7 +95,15 @@ export function createStorage(local) {
     write(name,value){
       const k=key(name)
       if(blocked.has(k))throw Error('Unreadable storage')
-      put(k,JSON.stringify({revision,value:convert(name,value,true)}))
+      const next=JSON.stringify({revision,value:convert(name,value,true)})
+      const latest=get(k)
+      if(latest!==next&&observed.get(k)!==latest){
+        const error=Error('Reload this page before saving changes from another tab.')
+        error.name='StaleRecord'
+        throw error
+      }
+      put(k,next)
+      observed.set(k,next)
     },
     // Existing owner-scoped notes and preferences remain readable. Legacy keys are read-only.
     async personal(name,legacyUid){
@@ -102,10 +112,57 @@ export function createStorage(local) {
       guard()
       return result
     },
+    async editNote(db,owner,expected,note,remove){
+      const dest=key('notes')
+      function apply(list){
+        guard()
+        if(dest!==namespace('demo',owner)+'notes'||key('notes')!==dest)throw Error('Account changed')
+        return mergeNote(list,expected,note,remove)
+      }
+      const list=db?await updateNotebook(db,dest,'notes:'+owner,apply)
+        :await local(dest,apply(await local(dest)??[]))
+      guard()
+      return list
+    },
     async savePersonal(name,value){
       await local(key(name),value)
       guard()
     },
     get persistent(){return !!disk}
   }
+}
+
+// Apply exactly one edit to the latest list. Never replace a different tab's revision.
+export function mergeNote(list,expected,note,remove) {
+  if (!Array.isArray(list)) throw Error('Invalid notebook')
+  const matches=list.filter(item=>item.id===note.id)
+  if(matches.length>1 || JSON.stringify(matches[0])!==JSON.stringify(expected) || (remove&&!expected)) {
+    const error=Error('This note changed in another tab.')
+    error.name='NoteConflict'
+    throw error
+  }
+  const rest=list.filter(item=>item.id!==note.id)
+  return remove ? rest : [note,...rest]
+}
+
+// Both reads and the write belong to one transaction, including first use of legacy notes.
+export function updateNotebook(db,key,legacy,apply) {
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction('data','readwrite')
+    const store=tx.objectStore('data')
+    let value,failure
+    tx.oncomplete=()=>resolve(value)
+    tx.onabort=()=>reject(failure||tx.error)
+    function read(source) {
+      const request=store.get(source)
+      request.onsuccess=()=>{
+        if(request.result===undefined&&source!==legacy)return read(legacy)
+        try{
+          value=apply(request.result===undefined?[]:request.result)
+          store.put(value,key)
+        }catch(error){failure=error;tx.abort()}
+      }
+    }
+    read(key)
+  })
 }

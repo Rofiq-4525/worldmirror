@@ -16,8 +16,10 @@ function Diary({notes,remove}:{notes:Note[],remove:Remove}) {
     try {
       await remove(note,true)
       setEntries(items=>items.filter(item=>item.id!==note.id))
-    } catch {
-      setError('Could not delete. Check storage or connection.')
+    } catch (reason) {
+      setError(reason instanceof Error && reason.name==='NoteConflict'
+        ? 'This note changed in another tab. Reopen the diary before deleting it.'
+        : 'Could not delete. Check storage or connection.')
     } finally {
       setPending(false)
     }

@@ -14,7 +14,7 @@ export type NewsRoute = {
   close(): void
   open(index: number): string
   back(fromFeed: boolean): void
-  save(values: string[]): void
+  save(values: string[]): boolean
 }
 export type Filters = {tone: number, tab: number, country: string, topic: string}
 export type Brief = {open: boolean, edition: number, period: number}

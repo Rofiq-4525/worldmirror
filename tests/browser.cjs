@@ -24,7 +24,7 @@ let edge, socket, seq=0, expectedError='', requests=0, releaseNews
 console.log('Evidence:', out)
 const server = http.createServer((req,res)=>{
   const file=req.url==='/'?'index.html':req.url.slice(1)
-  if(file.includes('..')||!/^(index\.html|_next\/static\/[\w./-]+|core\/((engine|storage|identity|registry|explorer\/globe)\.js|(?:base|tokens)\.css|fonts\/[\w.]+)|data\/\w+\.json)$/.test(file)||(!assets.has(file)&&!fs.existsSync(path.join(dist,file)))){
+  if(file.includes('..')||!/^(index\.html|_next\/static\/[\w./-]+|core\/((engine|storage|identity|validation|registry|explorer\/globe)\.js|(?:base|tokens)\.css|fonts\/[\w.]+)|data\/\w+\.json)$/.test(file)||(!assets.has(file)&&!fs.existsSync(path.join(dist,file)))){
     res.writeHead(404);res.end();return
   }
   const type={html:'text/html',js:'text/javascript',css:'text/css',json:'application/json'}
