@@ -1,0 +1,47 @@
+const assert=require('node:assert/strict')
+require('./browser.cjs')('2I',async ({open,go,ev,click,until})=>{
+  const ready='!!document.querySelector("#switch")'
+  async function credentials(email,pass) {
+    await ev(`document.querySelector('[name=email]').value=${JSON.stringify(email)}
+      document.querySelector('[name=pass]').value=${JSON.stringify(pass)}
+      document.querySelector('#submit').click()`)
+  }
+  async function error(message) {
+    await until('document.querySelector("#error")?.textContent==='+JSON.stringify(message))
+    assert(await ev('!document.querySelector("#submit").disabled'))
+  }
+  await open('account')
+  await until(ready)
+  await click('#switch')
+  await ev("document.querySelector('[name=nick]').value='  Synthetic  '")
+  await credentials('Demo@Example.invalid','test-only')
+  await until('!!document.querySelector("#out")')
+  assert.equal(await ev('document.querySelector("#app h3").textContent'),'Synthetic')
+  assert.equal(await ev('document.querySelector("#app .panel p").textContent'),'demo@example.invalid')
+  await click('#app [data-nav=district]')
+  await until('!!document.querySelector("#dist")')
+  assert.equal(await ev('document.querySelectorAll("#dist optgroup").length'),2)
+  assert.equal(await ev('document.querySelector("#dist optgroup").children.length'),64)
+  await ev("document.querySelector('#dist').value='dist-30'")
+  await click('#app form button.solid')
+  await until('location.hash==="#/" && !!document.querySelector("#planet")')
+  await go('account')
+  await click('#out')
+  await until('location.hash==="#/" && !!document.querySelector("#planet")')
+  await open('write/div-30')
+  await until(ready)
+  await click('#switch')
+  await ev("document.querySelector('[name=nick]').value='Duplicate'")
+  await credentials('DEMO@example.invalid','other-only')
+  await error('This email is already registered.')
+  await click('#switch')
+  assert.equal(await ev('document.querySelector("[name=pass]").value'),'')
+  await credentials('demo@example.invalid','other-only')
+  await error('Incorrect email or password.')
+  await credentials('demo@example.invalid','test-only')
+  await until('document.querySelector("#place")?.value==="ঢাকা"')
+  assert.equal(await ev('location.hash'),'#/write/div-30')
+  await go('district')
+  assert.equal(await ev('document.querySelector("#dist").value'),'dist-30')
+  console.log('Normalized sign-up, duplicate rejection, wrong password, return route and saved district OK')
+})

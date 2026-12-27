@@ -414,6 +414,7 @@ function unavailable(route){
   page('Content unavailable','<button class="light" data-nav="'+route+'">Back</button>')
 }
 async function drawRoute() {
+  shell.account.clear()
   shell.notebook.clear()
   shell.courses.clear()
   shell.library.clear()
@@ -984,28 +985,69 @@ async function loadUser(){
  preferences={...districtDefaults(myDistrict),...(savedPlaces||{})}
 }
 function page(t,body){appRoot.innerHTML=`<main class="wrap"><h2>${t}</h2>${body}</main>`;worldSearch(appRoot.querySelector("main > h2"))}
+function accountHost(title){
+ page(title,'<div data-account></div>')
+ return appRoot.querySelector('[data-account]')
+}
 function district(){
- page('My district',`<form class="panel"><label>Choose your district<select id="dist" required><option value="">Select district</option>${[false,true].map(w=>`<optgroup label="${w?atlas.get('inwb').label:placeLang==='bn'?'পূর্ববঙ্গ':'East Bengal'}">${districtList().filter(r=>west(r)===w).map(r=>`<option value="${r.id}" ${myDistrict===r.id?'selected':''}>${E(regionName(r))}</option>`).join('')}</optgroup>`).join('')}</select></label><button class="solid">Save</button></form>`)
- appRoot.querySelector('form').onsubmit=async e=>{e.preventDefault();let id=$('#dist').value;await savePlace(region(id).parent,id);navigate(west(region(id))?'#/region/'+encodeURIComponent(id):'#/')}
+ const districts=districtList()
+ const groups=[false,true].map(w=>({
+  label:w?atlas.get('inwb').label:placeLang==='bn'?'পূর্ববঙ্গ':'East Bengal',
+  items:districts.filter(r=>west(r)===w).map(r=>({id:r.id,name:regionName(r)}))
+ }))
+ const host=accountHost('My district')
+ shell.account.district(host,{
+  current:myDistrict,groups,
+  async save(id){
+   const selected=districts.find(item=>item.id===id)
+   if(!selected)throw Error('Invalid district')
+   await savePlace(selected.parent,id)
+   if(host.isConnected)navigate(west(selected)?'#/region/'+encodeURIComponent(id):'#/')
+  }
+ })
+}
+async function signOut(){
+ if(cloud())await fb.signOut(fb.auth)
+ if(storage&&vault.persistent)return vault.switchTo(null,'')
+ me=null
+ admin=demoLoggedIn=false
+ await loadUser()
+ navigate('#/')
+}
+async function authenticate(signup,next,{email,password,displayName}){
+ if(cloud()){
+  const action=signup?fb.createUserWithEmailAndPassword:fb.signInWithEmailAndPassword
+  const result=await action(fb.auth,email,password)
+  me=result.user
+  if(signup)await fb.updateProfile(me,{displayName})
+ }else{
+  let record=await vault.registration(email)
+  if(signup){
+   if(record)throw 'This email is already registered.'
+   const id=crypto.randomUUID()
+   record={uid:id,email,displayName,hash:await digest(password,id)}
+   await vault.registration(email,record)
+  }
+  if(!record||(!signup&&record.hash!==await digest(password,record.uid)))throw 'Incorrect email or password.'
+  const user={uid:record.uid,email,displayName:record.displayName}
+  if(storage&&vault.persistent)return vault.switchTo(user,next)
+  me=user
+ }
+ await loadUser()
+ if(location.hash==='#/'+next)renderRoute()
+ else navigate('#/'+next)
 }
 function account(signup=false,next='account'){
- let msg=cloud()?'':storage?'Accounts, photos and notes are stored in this browser only. Clearing browser data removes them. Use a separate test password.':'Storage is disabled. Your data will be lost when you close this page.'
- if(me){page('My account',`<section class="panel"><h3>${E(me.displayName||me.email)}</h3><p>${E(me.email)}</p><p>${msg}</p><button class="row" data-nav="district">My district · ${E(regionName(region(myDistrict))||'Select')}</button><button class="row" data-nav="book">Diary · ${bn(notes.length)} notes</button><button id="out" class="light">Sign out</button></section>`);$('#out').onclick=async()=>{if(cloud())await fb.signOut(fb.auth);if(storage&&vault.persistent)return vault.switchTo(null,'');me=null;admin=demoLoggedIn=false;await loadUser();navigate('#/')};return}
- page(signup?'Create account':'Sign in',`<form class="panel">${signup?'<label>Name<input name="nick" required maxlength="60"></label>':''}<label>Email<input type="email" name="email" required autocomplete="email"></label><label>Password<input type="password" name="pass" required minlength="6" placeholder="At least 6 characters"></label><p class="warn" id="error"></p><div class="line"><button class="solid" id="submit">${signup?'Register':'Sign in'}</button><button type="button" id="switch">${signup?'Sign in':'Create an account'}</button></div><p style="margin-top:16px;font-size:14px">${msg}</p></form>`)
- $('#switch').onclick=()=>account(!signup,next)
- appRoot.querySelector('form').onsubmit=async e=>{
- e.preventDefault();let f=new FormData(e.target),email=f.get('email').trim().toLowerCase(),p=f.get('pass'),displayName=f.get('nick')?.trim()
- $('#submit').disabled=true
- try{
- if(cloud()){let a=await (signup?fb.createUserWithEmailAndPassword:fb.signInWithEmailAndPassword)(fb.auth,email,p);me=a.user;if(signup)await fb.updateProfile(me,{displayName})}
- else{let a=await vault.registration(email)
- if(signup){if(a)throw 'This email is already registered.';let u=crypto.randomUUID();a={uid:u,email,displayName,hash:await digest(p,u)};await vault.registration(email,a)}
- if(!a||(!signup&&a.hash!==await digest(p,a.uid)))throw 'Incorrect email or password.'
- const user={uid:a.uid,email,displayName:a.displayName}
- if(storage&&vault.persistent)return await vault.switchTo(user,next)
- me=user}
- await loadUser();if(location.hash==='#/'+next)renderRoute();else navigate('#/'+next)
- }catch(err){$('#error').textContent=typeof err==='string'?err:'Check your connection or account details.';$('#submit').disabled=false}}
+ const notice=cloud()?'':storage?'Accounts, photos and notes are stored in this browser only. Clearing browser data removes them. Use a separate test password.':'Storage is disabled. Your data will be lost when you close this page.'
+ if(me)return shell.account.profile(accountHost('My account'),{
+  name:me.displayName||me.email,email:me.email,notice,
+  district:regionName(region(myDistrict))||'Select',count:bn(notes.length),signOut
+ })
+ shell.account.access(accountHost(signup?'Create account':'Sign in'),{
+  signup,notice,
+  toggle(){shell.account.clear();account(!signup,next)},
+  authenticate:credentials=>authenticate(signup,next,credentials)
+ })
 }
 function notebookHost(title){
  page(title,'<div data-notebook></div>')

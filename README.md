@@ -1,6 +1,6 @@
-# WorldMirror · Phase 2H
+# WorldMirror · Phase 2I
 
-এই কপিতে Next.js App Router, React ও TypeScript strict দিয়ে অ্যাপ চালু হয়। Home, Atlas, এলাকার পেজ, World News, Community, Library, Courses, Quiz ও Notebook React-এ চলে। পুরোনো ইঞ্জিন রাউটিং, অন্যান্য ট্যাব, ফর্ম ও ডেটা সংরক্ষণ চালায়। এই সংস্করণ ডেমো পরীক্ষার জন্য।
+এই কপিতে Next.js App Router, React ও TypeScript strict দিয়ে অ্যাপ চালু হয়। Home, Atlas, এলাকার পেজ, World News, Community, Library, Courses, Quiz, Notebook, Account ও My District React-এ চলে। পুরোনো ইঞ্জিন রাউটিং, অন্যান্য ট্যাব, ফর্ম ও ডেটা সংরক্ষণ চালায়। এই সংস্করণ ডেমো পরীক্ষার জন্য।
 
 ## VS Code
 
@@ -27,13 +27,14 @@ Windows-এ পরীক্ষাগুলো ডিফল্টভাবে Mic
 
 - src/app পেজ, metadata, loading ও retry দেখায়। CSS Modules নতুন অংশের স্টাইল রাখে।
 - src/components-এ React হেডার, মেনু, দেশ নির্বাচন, নিচের ট্যাব ও সাধারণ কন্ট্রোল আছে। core/tokens.css-এ ফন্ট, রং, মাপ ও অ্যানিমেশনের মান থাকে।
-- src/bridge/bootstrap.ts ডেটা যাচাই করে। src/bridge/shell.ts-এর মাধ্যমে ইঞ্জিন ও React তথ্য আদানপ্রদান করে। ইঞ্জিন রুট বদলানোর আগে notebook.clear(), courses.clear(), library.clear(), community.clear(), news.clear() ও explorer.clear() দিয়ে কার্ড ও পেজ আনমাউন্ট করে। একই DOM-এ দুবার render কোরো না।
+- src/bridge/bootstrap.ts ডেটা যাচাই করে। src/bridge/shell.ts-এর মাধ্যমে ইঞ্জিন ও React তথ্য আদানপ্রদান করে। ইঞ্জিন রুট বদলানোর আগে account.clear(), notebook.clear(), courses.clear(), library.clear(), community.clear(), news.clear() ও explorer.clear() দিয়ে কার্ড ও পেজ আনমাউন্ট করে। একই DOM-এ দুবার render কোরো না।
 - src/features/explorer/ পেজ, গ্লোবের নিয়ন্ত্রণ ও কার্ড তৈরি করে। core/explorer/globe.js ক্যানভাসে গ্লোব ও মানচিত্র আঁকে। core/engine.js স্থান বাছাই, সার্চ ও দেশের অতিরিক্ত তথ্য সরবরাহ করে।
 - src/features/news/ খবরের ফিড, বিস্তারিত, ফিল্টার, Follow এবং Quick Updates দেখায়। data/news.json-এ মূল সংবাদ আছে। নমুনা দর, ব্রিফ ও টপিকের সূচি catalog.ts-এ আছে। অ্যাকাউন্ট বদলালে news.reset() সঠিক ব্যবহারকারীর পছন্দ চালু করে।
 - src/features/community/ ফিড, প্রোফাইল, পোস্ট, নিবন্ধ, কমেন্ট, Follow ও Saved পরিচালনা করে। data/community.json নমুনা লেখা দেয়। নিজস্ব লেখা, প্রোফাইল ছবি এবং কভার এই ব্রাউজারেই সংরক্ষিত হয়। শেয়ার বাটন লেখাটি কপি করে।
 - src/features/library/ ই-বুক ও ম্যাগাজিনের তালিকা, ফিল্টার, কভার এবং রিডার দেখায়। data/library.json-এ নমুনা সংস্করণ থাকে। বই শেষ করলে Continue Reading থেকে অগ্রগতি সরে যায়। সেভ করা বইটি My Library-তে থাকে।
 - src/features/courses/ কোর্স খোঁজা, লেসন, কুইজ ও অগ্রগতি পরিচালনা করে। Library ও Courses একই src/components/CatalogSearch.tsx ব্যবহার করে। লেসনের অগ্রগতি ও কুইজের সেরা স্কোর এই ব্রাউজারেই থাকে।
 - src/features/notebook/ ব্যক্তিগত নোটের তালিকা, সম্পাদনা, ছবি ছোট করা ও মুছে ফেলার কাজ করে। #/book ও #/write লিংক আগের মতোই চলে। ডেমোতে নোট ও ছবি বর্তমান ব্রাউজারে থাকে।
+- src/features/account/ সাইন ইন, নিবন্ধন, প্রোফাইল, সাইন আউট ও জেলা নির্বাচন দেখায়। ডেমো অ্যাকাউন্ট এই ব্রাউজার ও সাইটের ঠিকানায় সীমিত। পরীক্ষার জন্য আলাদা পাসওয়ার্ড ব্যবহার করো।
 - [প্রকল্পের কাঠামো](docs/PROJECT_ARCHITECTURE.md) ও [মাইগ্রেশন পরিকল্পনা](docs/MIGRATION_PLAN.md) দেখো।
 - core/base.css, fonts, registry এবং data ফাইলগুলোর উৎস আগের পথেই আছে। public/core এবং public/data build-এর সময় কপি হয়। সেখানে সরাসরি সম্পাদনা কোরো না।
 - vercel.json স্থির export-এর জন্য out ব্যবহার করে। API ও Supabase চালুর আগে static export সরিয়ে Next.js server runtime ও পরিবেশভিত্তিক প্রবেশাধিকার যাচাই করতে হবে।

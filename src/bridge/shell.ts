@@ -7,6 +7,7 @@ export interface ShellActions {
 }
 
 export interface ShellBridge {
+  account: ReturnType<typeof import('../features/account/mount').createAccount>
   notebook: ReturnType<typeof import('../features/notebook/mount').createNotebook>
   courses: ReturnType<typeof import('../features/courses/mount').createCourses>
   library: ReturnType<typeof import('../features/library/mount').createLibrary>
