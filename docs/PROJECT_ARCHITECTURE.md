@@ -86,4 +86,4 @@ Softorik · সংস্করণ ১.০ · ২৭ ডিসেম্বর ২
 
 প্রাথমিক লক্ষ্য সর্বোচ্চ ২৪ ঘণ্টার তথ্যক্ষতি ও ৪–৮ ঘণ্টায় সেবা পুনরুদ্ধার। মাসিক restore পরীক্ষায় প্রকৃত সময় লিখতে হবে। Softorik-এর নিয়ন্ত্রণে domain, repository, hosting, billing, backup ও recovery access থাকবে। ডেভেলপারদের দায়িত্ব অনুযায়ী পৃথক প্রবেশাধিকার দাও।
 
-কাজের নিয়ম [AGENTS.md](AGENTS.md) এবং পরিবর্তনের ক্রম [MIGRATION_PLAN.md](MIGRATION_PLAN.md)-এ আছে।
+কাজের নিয়ম [AGENTS.md](../AGENTS.md) এবং পরিবর্তনের ক্রম [MIGRATION_PLAN.md](MIGRATION_PLAN.md)-এ আছে।

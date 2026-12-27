@@ -33,7 +33,7 @@
 
 ## সংস্করণ ১.০ · মাইগ্রেশনের সময় প্রযোজ্য নিয়ম
 
-- [PROJECT_ARCHITECTURE.md](PROJECT_ARCHITECTURE.md) লক্ষ্য কাঠামো। [MIGRATION_PLAN.md](MIGRATION_PLAN.md) দেখে সক্রিয় ধাপ শনাক্ত করো। পরিকল্পনার কোনো ধাপ নিজে থেকে বাস্তবায়িত ধরে নেবে না।
+- [PROJECT_ARCHITECTURE.md](docs/PROJECT_ARCHITECTURE.md) লক্ষ্য কাঠামো। [MIGRATION_PLAN.md](docs/MIGRATION_PLAN.md) দেখে সক্রিয় ধাপ শনাক্ত করো। পরিকল্পনার কোনো ধাপ নিজে থেকে বাস্তবায়িত ধরে নেবে না।
 - উপরের Live Server ও DOM সংক্রান্ত নির্দেশ পুরোনো অংশের জন্য। Next.js অংশে package.json, lockfile ও প্রকল্পের scripts দেখে সঠিক command চালাও। React-এর অধীন একই DOM-এ পুরোনো engine চালাবে না।
 - স্থানীয় ফোল্ডারের ফাইল, branch, diff ও চলমান সংস্করণ মিলিয়ে নাও। Git না থাকলে তা জানাও এবং পরিবর্তনের আগে স্থানীয় কপি সুরক্ষিত রাখো। ব্যবহারকারীর পরিবর্তন reset বা overwrite কোরো না।
 - আগের অনুমতি তার নির্দিষ্ট পরিসরে বহাল। অনুমতি ছাড়া Supabase, Vercel, GitHub, production data, DNS, billing বা বাইরের অন্য কোনো সেবায় পরিবর্তন কোরো না। মাইগ্রেশন পরিকল্পনা লেখা কোনো deployment-এর অনুমতি নয়।

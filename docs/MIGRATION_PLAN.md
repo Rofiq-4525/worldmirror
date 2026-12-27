@@ -2,7 +2,7 @@
 
 Softorik · ২৭ ডিসেম্বর ২০২৬ · পরিকল্পনা ১.০
 
-**অবস্থা** — ২৭ ডিসেম্বর ২০২৬। নিচে স্থানীয় Phase 1B পর্যন্ত যাচাইকৃত ফল দেওয়া হয়েছে। প্রতিটি ধাপ শেষে সংশ্লিষ্ট commit বা snapshot, পরীক্ষার ফল ও বাকি ঝুঁকি লিখে ঘরে টিক দাও। [কাঠামো](PROJECT_ARCHITECTURE.md) ও [কাজের নিয়ম](AGENTS.md) পাশাপাশি পড়ো।
+**অবস্থা** — ২৭ ডিসেম্বর ২০২৬। নিচে স্থানীয় Phase 1B পর্যন্ত যাচাইকৃত ফল দেওয়া হয়েছে। প্রতিটি ধাপ শেষে সংশ্লিষ্ট commit বা snapshot, পরীক্ষার ফল ও বাকি ঝুঁকি লিখে ঘরে টিক দাও। [কাঠামো](PROJECT_ARCHITECTURE.md) ও [কাজের নিয়ম](../AGENTS.md) পাশাপাশি পড়ো।
 
 ## ০ · কোন সংস্করণ থেকে শুরু হবে
 
@@ -92,8 +92,8 @@ Softorik · ২৭ ডিসেম্বর ২০২৬ · পরিকল্�
 | ধাপ ও তারিখ | সংস্করণ | পরীক্ষার প্রমাণ | সমস্যা ও দায়িত্ব | ফেরার পথ | অনুমোদন |
 |---|---|---|---|---|---|
 | ০ · ২৭ ডিসেম্বর ২০২৬ | Assessment0-20261227-050139 | ২৯টি SHA-256 মিলেছে, ১৭টি screenshot | remote SHA ও পূর্ণ visual approval বাকি | source snapshot | অস্থায়ী স্থানীয় রেফারেন্স |
-| ১এ · ২৭ ডিসেম্বর ২০২৬ | স্থানীয়, commit হয়নি | [ফল ও পরিকল্পনা](docs/PHASE_1A.md), tests/phase1a.cjs PASS | BUG-04/05 পরিকল্পনা, বাস্তবায়ন বাকি | Phase 0 source | স্থানীয় সংশোধন অনুমোদিত, release নয় |
-| ১বি · ২৭ ডিসেম্বর ২০২৬ | স্থানীয় v2 storage, wm-catalog-v1 | [রিপোর্ট](docs/PHASE_1B.md), 1A ও 1B PASS | বাস্তব import, remote ও visual অনুমোদন বাকি | Phase1A-Source-20261227-070537 | স্থানীয় কাজ অনুমোদিত, release নয় |
+| ১এ · ২৭ ডিসেম্বর ২০২৬ | স্থানীয়, commit হয়নি | [ফল ও পরিকল্পনা](PHASE_1A.md), tests/phase1a.cjs PASS | BUG-04/05 পরিকল্পনা, বাস্তবায়ন বাকি | Phase 0 source | স্থানীয় সংশোধন অনুমোদিত, release নয় |
+| ১বি · ২৭ ডিসেম্বর ২০২৬ | স্থানীয় v2 storage, wm-catalog-v1 | [রিপোর্ট](PHASE_1B.md), 1A ও 1B PASS | বাস্তব import, remote ও visual অনুমোদন বাকি | Phase1A-Source-20261227-070537 | স্থানীয় কাজ অনুমোদিত, release নয় |
 
 - [x] BUG-01 নির্বাচিত পশ্চিমবঙ্গ জেলার পেজ, পুরোনো #/west ও Reload পরীক্ষা।
 - [x] BUG-02 বিকৃত URL থেকে Home-এ ফেরা ও সঠিক encoded ID পরীক্ষা।
@@ -107,8 +107,14 @@ Softorik · ২৭ ডিসেম্বর ২০২৬ · পরিকল্�
 - [x] স্থায়ী ID mapping, পুরোনো লিংক ও progress রূপান্তর, reorder, insertion ও deleted book পরীক্ষা।
 - [x] synthetic dry run, duplicate, অজানা মালিক, invalid reference, partial resume ও rollback পরীক্ষা।
 - [x] দুই মাপে ছবি ও font লোডের পর screenshot তুলনা। পর্যবেক্ষণ docs/PHASE_1B.md-এ।
-- [ ] বাস্তব ডেটা import ও server ownership যাচাই আলাদা অনুমোদনসাপেক্ষ। ধাপ ২ শুরু হয়নি।
+- [ ] বাস্তব ডেটা import ও server ownership যাচাই আলাদা অনুমোদনসাপেক্ষ। সেই সময় ধাপ ২ শুরু হয়নি।
 
 ## Phase 2A · ২৭ ডিসেম্বর ২০২৬
 
 মূল commit fccbe31। Next.js static export, strict TypeScript, CSS Modules ও পরীক্ষার ব্যবস্থা চালু। README.md-তে legacy route তালিকা আছে। স্থানীয় ছবিতে Chromium-এ পাঁচ ট্যাবের ৩৯০×৮৫০ ও ১৩৬৬×৮৫০ স্ক্রিনশট মিলে গেছে। ব্রাউজারের দুই suite পাস করেছে। সরাসরি Cloudinary পরীক্ষায় নেটওয়ার্ক ব্যর্থতা ছিল। বাস্তব ফোন, অনলাইন মিডিয়া ও মালিকের visual approval বাকি। পরিবেশের নাম ও configuration guard আছে। পরবর্তী ধাপে আলাদা database ও server-side authorization প্রয়োজন।
+
+## Phase 2B ও 2C · ২৭ ডিসেম্বর ২০২৬
+
+Phase 2B-তে হেডার, মেনু, দেশ নির্বাচন ও ট্যাব React-এ এসেছে। Phase 2C-তে Home, Atlas, এলাকার পেজ, স্থান বাছাইয়ের কার্ড ও গ্লোবের নিয়ন্ত্রণ src/features/explorer-এ রাখা হয়েছে। ভূগোলের তথ্য ও স্থান পছন্দের ফরম্যাট একই আছে। ক্যানভাসে আঁকা ও মানচিত্রের অ্যানিমেশন core/explorer/globe.js-এ থাকে। দেশ পরিচিতি, স্থানীয় যোগাযোগ ও সার্চের কিছু অংশ এখনও পুরোনো ইঞ্জিনে আছে।
+
+পরীক্ষা করতে [README](../README.md) অনুসরণ করো। Phase 2C ফেরাতে develop-এ এই ধাপের commit revert করে নতুন Preview যাচাই করো। ব্যক্তিগত তথ্য মুছতে হবে না।

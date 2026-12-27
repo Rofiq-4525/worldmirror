@@ -1,3 +1,4 @@
+import {createGlobe} from './explorer/globe.js'
 import {createStorage} from './storage.js'
 import {resolveLink,stableLink,courses} from './identity.js'
 
@@ -813,6 +814,7 @@ function unavailable(route){
   page('Content unavailable','<button class="light" data-nav="'+route+'">Back</button>')
 }
 async function drawRoute() {
+  shell.explorer.clear()
   const {route,id:alias}=parseHash()
   document.getElementById("modalRoot").innerHTML = "";
   closeDrawer();
@@ -945,494 +947,6 @@ function finder(input=$('#q'),hits=$('#hits')){
  }}
 // Orthographic projection: sample longitude, latitude and sunlight on a unit sphere.
 // Textures from https://threejs.org/examples/textures/planets/
-// Natural Earth 1:10m Admin 1 (public domain), simplified.
-// Bangladesh district and upazila boundaries: geoBoundaries gbOpen BGD-ADM2-16705992 and BGD-ADM3-5055444, BBS & OCHA ROAP 2020, CC BY 3.0 IGO https://creativecommons.org/licenses/by/3.0/igo/ . Simplified and grouped by division.
-// West Bengal district extract: geoBoundaries IND-ADM2-76128533, Pathways Data Pvt. Ltd., lgdirectory.gov.in 2021. This independent simplified extract is under ODbL 1.0 https://opendatacommons.org/licenses/odbl/1-0/
-let boundaryCache
-function boundaries(){
- if(!boundaryCache)boundaryCache=(async()=>{
- const bytes=Uint8Array.from(atob((await readData("maps")).gzip),c=>c.charCodeAt(0))
- return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json()
- })().catch(error=>{boundaryCache=null;throw error})
- return boundaryCache
-}
-let maps
-function texture(){
- if(!maps) maps=Promise.all([wmData.media.earth,wmData.media.clouds].map(async src=>{let im=new Image();im.crossOrigin="anonymous";im.src=src;await im.decode();return im})).then(([earth,cloud])=>{
- let c=document.createElement('canvas');c.width=2048;c.height=1024;let ctx=c.getContext('2d');ctx.drawImage(earth,0,0);ctx.globalAlpha=.55;ctx.drawImage(cloud,0,0,2048,1024);return ctx.getImageData(0,0,2048,1024).data})
- return maps
-}
-async function globe(cv,lon,lat,live=false){
- let marker=null
- let map=await texture(),ctx=cv.getContext('2d'),n=cv.width,rad=n/2-.75,frame=ctx.createImageData(n,n),pixels=frame.data
- let uv=new Int32Array(n*n),light=new Float32Array(n*n),rim=new Float32Array(n*n),prev=-1000
- function project(){
- let angle=lat*Math.PI/180,co=Math.cos(angle),si=Math.sin(angle)
- for(let i=0;i<n*n;i++){
- let x=(i%n+.5-n/2)/rad,y=(n/2-(i/n|0)-.5)/rad,z2=1-x*x-y*y
- if(z2<0)continue
- let z=Math.sqrt(z2),u=Math.atan2(x,z*co-y*si),v=Math.asin(Math.min(1,Math.max(-1,y*co+z*si)))
- uv[i]=Math.min(1023,Math.floor(512-v*1024/Math.PI))*2048+((1024+u*1024/Math.PI)&2047)
- light[i]=.21+1.04*Math.max(0,z*.86-x*.39+y*.32)**.62;rim[i]=(1-z)**3;pixels[4*i+3]=255
- }
- prev=lat
- }
- function paint(){
- if(prev!==lat)project()
- let offset=Math.round(lon*2048/360)
- for(let i=0;i<uv.length;i++){
- let j=i*4;if(!pixels[j+3])continue
- let k=((uv[i]&~2047)|((uv[i]+offset)&2047))*4,l=light[i],r=rim[i]
- pixels[j]=map[k]*l+52*r;pixels[j+1]=map[k+1]*l+102*r+7;pixels[j+2]=map[k+2]*l+125*r+13
- }ctx.putImageData(frame,0,0)
- if(marker){
- const d=Math.PI/180,a=lat*d,b=marker.latitude*d,h=(marker.longitude-lon)*d
- const z=Math.sin(a)*Math.sin(b)+Math.cos(a)*Math.cos(b)*Math.cos(h)
- if(z>0){
- const x=n/2+rad*Math.cos(b)*Math.sin(h),y=n/2-rad*(Math.cos(a)*Math.sin(b)-Math.sin(a)*Math.cos(b)*Math.cos(h))
- ctx.save();ctx.beginPath();ctx.arc(n/2,n/2,rad,0,2*Math.PI);ctx.clip()
- for(const [r,c] of [[22,'#ff503f66'],[12,'white'],[8,'#e63228']]){
- ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fillStyle=c;ctx.fill()}
- ctx.restore()
- }
- }
- }
- paint();if(!live||!cv.isConnected)return
- let hit=cv.parentNode,drag=null,moved=false,last=0,auto=!matchMedia('(prefers-reduced-motion: reduce)').matches
- hit.onpointerdown=e=>{if(!e.isPrimary)return;hit.setPointerCapture(e.pointerId);moved=false;drag=[e.clientX,e.clientY,lon,lat]}
- hit.onpointermove=e=>{if(!drag||!e.isPrimary)return;let x=e.clientX-drag[0],y=e.clientY-drag[1];if(e.pointerType==='touch'&&!moved&&Math.abs(y)>Math.abs(x))return;if(Math.hypot(x,y)>5)moved=true;if(moved){lon=drag[2]-x*.48;lat=Math.min(90,Math.max(-90,drag[3]+y*.42));paint()}}
- hit.onpointerup=hit.onpointercancel=()=>drag=null
- let unfolded=false
- hit.onclick=e=>{if(!unfolded&&(!moved||!e.detail))openMap();moved=false}
- cv.enterMap=k=>{cv.pendingPlace=k;if(!unfolded)openMap()}
- if(cv.restorePath||cv.pendingPlace)await openMap();if(!cv.isConnected)return
- async function openMap(){
-  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
-  const restore=cv.restorePath;cv.restorePath=null
-  if(!restore&&!cv.pendingPlace)rememberMap([])
-  unfolded=true
-  const panel=hit.parentNode,stage=document.createElement('div'),sheet=document.createElement('canvas')
-  const initialH=panel.clientHeight,initialTop=cv.getBoundingClientRect().top-panel.getBoundingClientRect().top
-  const direct=!!cv.pendingPlace
-  const startSize=cv.getBoundingClientRect().height, startLon=((lon%360)+540)%360-180,startLat=lat
-  stage.className='flatStage';stage.setAttribute('role','group');stage.setAttribute('aria-label','World map')
-  sheet.setAttribute('aria-hidden','true');stage.append(sheet)
-  const back=document.createElement('button')
-  back.type='button';back.className='globeReturn'
-  back.title='Back to the globe';back.setAttribute('aria-label',back.title)
-  back.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 10l6 6M3 10h12a6 6 0 0 1 6 6v3"/></svg>'
-  back.onclick=()=>{
-   record(null)
-   stage.endIntro?.();cv.pendingPlace=null;cv.enterMap=k=>{cv.pendingPlace=k;openMap()};personalWorld();stage.remove();back.remove();panel.classList.remove('unfolding')
-   unfolded=false;drag=null;moved=false;paint();hit.focus({preventScroll:true})
-  }
-  const targetHeight=cv.pendingPlace?panel.clientWidth/(matchMedia('(max-width:650px)').matches?1.08:1.88):panel.clientWidth/aspectForWidth()
-  function aspectForWidth(){return matchMedia('(min-width:650px)').matches?2:1.58}
-  stage.style.height=initialH+'px'
-  panel.classList.add('unfolding');panel.append(stage,back)
-  const w=sheet.width=Math.min(680,2*Math.ceil(panel.clientWidth*.72)),h=sheet.height=w/2
-  const brush=sheet.getContext('2d'),image=brush.createImageData(w,h),out=image.data,pi=Math.PI
-  // Reduce the globe curvature to zero, progressively exposing the far hemisphere.
-  function draw(t){
-   const bend=1-t, turn=(1-t)**2,shift=Math.round(startLon*turn*2048/360)
-   const tilt=startLat*turn*pi/180,ct=Math.cos(tilt),st=Math.sin(tilt)
-   const scale=bend?Math.sin(bend*pi/2)/bend:pi/2
-   const span=bend?Math.sin(Math.min(pi/2,bend*pi))/bend:pi
-   const height=startSize+(targetHeight-startSize)*t
-   stage.style.height=height+'px'
-   stage.style.marginTop=initialTop*(1-t)+'px'
-   stage.style.marginBottom=Math.max(0,initialH-initialTop-startSize)*(1-t)+'px'
-   const sx=w*((1-t)*startSize/panel.clientWidth+t*.5)/(2*scale),sy=h/(2*scale)
-   out.fill(0)
-   for(let y=0;y<h;y++){
-    const Y=(h/2-y-.5)/sy,v=bend?Math.asin(Y*bend)/bend:Y
-    const ring=Math.cos(bend*v),limit=sx*ring*span
-    const sv=Math.sin(v),cvv=Math.cos(v)
-    for(let x=Math.max(0,Math.ceil(w/2-limit-.5));x<Math.min(w,w/2+limit-.5);x++){
-     const X=(x+.5-w/2)/(sx*ring)
-     let u=bend?Math.asin(Math.min(1,Math.max(-1,bend*X)))/bend:X,a=v
-     if(tilt){
-      const z=cvv*Math.cos(u)
-      a=Math.asin(Math.min(1,Math.max(-1,sv*ct+z*st)))
-      u=Math.atan2(cvv*Math.sin(u),z*ct-sv*st)
-     }
-     const k=4*(Math.min(1023,Math.floor(512-a*1024/pi))*2048+((1024+u*1024/pi+shift)&2047)),j=4*(y*w+x)
-     const z=ring*Math.sqrt(Math.max(0,1-(bend*X)**2)),l=t+(.21+1.04*Math.max(0,z*.86-X*ring*bend*.39+Y*bend*.32)**.62)*bend,r=(1-z)**3*bend
-     out[j]=map[k]*l+52*r;out[j+1]=map[k+1]*l+102*r+7;out[j+2]=map[k+2]*l+125*r+13;out[j+3]=255
-    }
-   }
-   brush.putImageData(image,0,0)
-   if(t>.48){const mix=Math.min(1,(t-.48)/.5);brush.save();brush.globalCompositeOperation='source-atop';brush.globalAlpha=mix*mix*(3-2*mix);brush.drawImage(pre,0,0,w,h);brush.restore()}
-  }
-  // Natural Earth 1:50m admin 0 polygons, coordinates in hundredths of a degree
-  const shapes=wmData.countries.shapes.map(([key,name,color,x,y,size,path])=>({key,name,color,x:(x+180)/360,y:(90-y)/180,size,path:new Path2D(path)}));
-
-  const pre=document.createElement('canvas');pre.width=Math.min(3000,Math.max(1440,panel.clientWidth*3));pre.height=pre.width/2
-  let z=1,cx=.5,cy=.5
-  const palette=['#f4f1e7','#e7f1df','#f6f3e9','#edf2de','#f6f1df','#e3efdb','#edf4e8','#f1eedf']
-  let admin=[],active=null,fx=1
-  function terrain(c,W,H,scale){
-   c.setTransform(1,0,0,1,0,0);c.fillStyle='#a4d8f4';c.fillRect(0,0,W,H)
-   c.setTransform(W*z*fx/36000,0,0,H*z/18000,W*(.5-z*fx*cx),H*(.5-z*cy))
-   c.lineJoin='round';c.strokeStyle='#879b9e';c.lineWidth=36000*scale*(.46+Math.min(.55,z*.05))/(W*z)
-   for(const a of shapes){
-    if(a.size*z*z<.11)continue
-    c.fillStyle=a.key==='AQ'||a.key==='GL'?'#f8fbff':palette[a.color]||palette[0]
-    c.fill(a.path,'evenodd');c.stroke(a.path)
-   }
-   if(active?.level>=2){
-    c.resetTransform();c.fillStyle='rgba(239,247,246,.57)';c.fillRect(0,0,W,H)
-    const fills=['#d2eddf','#fae3bf','#d7e6fa','#e6dfef','#f8d8ce','#e6efc8','#ffefbd','#c4e8eb']
-    const parts=admin.length?admin:[active.selected]
-    for(let i=0;i<parts.length;i++){
-     const r=parts[i],m=r.unit?3600000:36000
-     if(r.unit&&(r.b[2]<360*(cx-.5/(z*fx))-180||r.b[0]>360*(cx+.5/(z*fx))-180))continue
-     c.setTransform(W*z*fx/m,0,0,H*z*2/m,W*(.5-z*fx*cx),H*(.5-z*cy))
-     c.fillStyle=fills[i%8];c.strokeStyle='#4a7971';c.lineWidth=m*scale*(admin.length?.85:1.6)/(W*z)
-     c.fill(r.path,'evenodd');c.stroke(r.path)
-    }
-   }
-   c.resetTransform()
-   if(marker){
-    const x=W*(.5+z*fx*((marker.longitude+180)/360-cx)),y=H*(.5+z*((90-marker.latitude)/180-cy))
-    for(const [r,col] of [[12,'#197bff36'],[7,'white'],[5,'#1874ed']]){c.beginPath();c.arc(x,y,r*scale,0,Math.PI*2);c.fillStyle=col;c.fill()}
-   }
-  }
-  if(!direct&&!restore)terrain(pre.getContext('2d'),pre.width,pre.height,pre.width/panel.clientWidth)
-  async function activate(){
-   const names=document.createElement('div'),tools=document.createElement('div')
-   tools.className='mapTools';tools.innerHTML='<button aria-label="Zoom in">+</button><button aria-label="Zoom out">−</button>'
-   stage.append(names,tools)
-   const [plus,minus]=tools.children,points=new Map()
-   const marks={NorthAmerica:[.21,.227],SouthAmerica:[.32,.59],Europe:[.535,.194],Africa:[.535,.47],Asia:[.746,.252],Oceania:[.851,.617],Antarctica:[.5,.933]}
-   const nav=document.createElement('div')
-   nav.className='mapTrail';stage.append(nav)
-   const views={Asia:[28,-12,154,76],Europe:[-14,33,48,72],Africa:[-21,-36,55,38],NorthAmerica:[-167,5,-49,78],SouthAmerica:[-84,-57,-33,14],Oceania:[108,-50,180,4],Antarctica:[-115,-90,115,-60]}
-   const focus={US:[-126,24,-66,50],RU:[24,40,179,79],FR:[-6,41,10,52],ES:[-10,35,5,44],PT:[-10,36,-6,43],NO:[4,57,32,72],NZ:[165,-48,179,-34],AU:[112,-44,154,-10],CL:[-76,-56,-65,-17],GB:[-9,49,2,61],DK:[7,54,16,58],JP:[128,30,146,46],NL:[3,50,8,54],FJ:[176,-20,180,-15]}
-   let chain=[],flight=0,request=0,flying=false
-   const current=()=>chain.at(-1),home={key:'world',name:atlas.get('world').label,rows:[],level:0}
-   function continent(k){let a=atlas.get(k);while(a&&a.type!=='continent')a=atlas.get(a.parent);return a?.key||Object.keys(marks).find(id=>atlas.get(id)===a)}
-   function syncNav(){
-    nav.replaceChildren();nav.hidden=!chain.length
-    for(const [i,node] of [home,...chain].entries()){
-     const b=document.createElement('button');b.textContent=node.name;b.onclick=()=>{request++;chain.length=i;fly(node)}
-     nav.append(b)
-    }
-    if(current()?.notice){const hint=document.createElement('small');hint.textContent=current().notice;nav.append(hint)}
-    if(current()&&region(current().key)){const b=document.createElement('button');b.textContent='Details';b.className='openInfo';b.onclick=()=>navigate('#/region/'+current().key);nav.append(b)}
-    nav.scrollLeft=nav.scrollWidth
-    updatePersonal()
-   }
-   function updatePersonal(){
-    const holder=$('#myPlace'),node=current()
-    if(!node){personalWorld();return}
-    if(node.level===1){
-     personalButton(holder,node.key,'Country',myCountries(node.key),key=>{
-      const item=shapes.find(x=>x.key===key)
-      if(item)choose(item)
-      else navigate('#/'+atlasUrl(key))
-     })
-     return
-    }
-    const r=region(node.key)
-    if(r&&!node.rows.length){personalRegion(holder,r);return}
-    const items=node.rows.slice()
-    if(r)for(const child of all())if(child.parent===r.id&&!items.some(x=>x.key===child.id))items.push({key:child.id,name:regionName(child)})
-    personalButton(holder,node.key,r?LEVEL_LABEL[childOf(r)]||'Area':myLevel(node.key),items,key=>{
-     const row=node.rows.find(x=>x.key===key)
-     if(row)choose(row)
-     else navigate('#/region/'+key)
-    },node.name)
-   }
-   const clamp=(n,s)=>Math.max(.5/s,Math.min(1-.5/s,n))
-   let stopIntro=null,firstView=direct
-   function fly(node,instant=false){
-    if(!instant)rememberMap(chain)
-    stopIntro?.()
-    const fromGlobe=firstView;firstView=false
-    const token=++flight,from=[cx,cy,z],oldFx=fx,oldH=stage.getBoundingClientRect().height
-    const zoomContinent=node.level===1&&(!active||active.level<=1)
-    const intro=!instant&&node.level===1&&!reduce&&!!stage.animate
-    const holder=$('#myPlace'),previous=intro?document.createElement('div'):null
-    if(intro){
-     previous.style.cssText='position:absolute;inset:0 0 auto;pointer-events:none;z-index:1'
-     previous.inert=true
-     while(holder.firstChild)previous.append(holder.firstChild)
-     previous.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'))
-    }
-    flying=true
-    stage.style.height=''
-    let start=null
-    admin=node.rows;active=node;stage.classList.toggle('focused',!!chain.length)
-    syncNav()
-    fx=node.box?Math.max(1,Math.min(1.75,2*stage.clientHeight/stage.clientWidth*Math.cos((node.box[1]+node.box[3])*Math.PI/360))):1
-    let X=.5,Y=.5,Z=1
-    if(node.box){
-     const [w,s,e,n]=node.box
-     Z=Math.max(1.05,Math.min(24000,302/fx/Math.max(.001,e-w),136/Math.max(.001,n-s)))
-     X=clamp(.5+(e+w)/720+.012/(Z*fx),Z*fx);Y=clamp(.5-(n+s)/360-.052/Z,Z)
-    }
-    node.fit=Z
-    const endFx=fx,endH=stage.getBoundingClientRect().height
-    if(instant){const v=mapViews.get(entry.key);cx=v?.cx??X;cy=v?.cy??Y;z=v?.z??Z;flying=false;render();return}
-    if(intro){
-     cx=X;cy=Y;z=Z
-     render()
-     const ease='cubic-bezier(.22,.68,.22,1)',duration=fromGlobe?620:480
-     const effects=[],temp=[]
-     const tween=(el,frames,ms,delay=0,easing=ease)=>{
-      const a=el.animate(frames,{duration:ms,delay,easing,fill:'both'})
-      effects.push(a);return a
-     }
-     const delta=oldH-endH
-     if(fromGlobe){
-      const cover=document.createElement('div'),copy=document.createElement('canvas')
-      cover.className='mapSnapshot';copy.width=cv.width;copy.height=cv.height
-      copy.getContext('2d').drawImage(cv,0,0)
-      copy.style.cssText='top:'+initialTop+'px;left:50%;width:'+startSize+'px;height:'+startSize+'px;margin-left:'+(-startSize/2)+'px'
-      cover.append(copy);panel.append(cover);temp.push(cover)
-      tween(copy,[{transform:'scale(1)'},{transform:'scale(2.35)'}],640)
-      tween(cover,[{opacity:1},{opacity:0}],490,55,'ease-in-out')
-      tween(cover,[{clipPath:'inset(0 0 '+Math.max(0,-delta)+'px 0 round 20px)'},{clipPath:'inset(0 0 0px 0 round 20px)'}],duration)
-     }
-     {
-      const plane=document.createElement('canvas')
-      plane.width=pre.width;plane.height=pre.height
-      const pc=plane.getContext('2d')
-      if(direct){
-       const saved=[z,cx,cy,fx,active];z=1;cx=cy=.5;fx=1;active=null
-       terrain(pc,plane.width,plane.height,plane.width/stage.clientWidth)
-       ;[z,cx,cy,fx,active]=saved
-      }else pc.drawImage(pre,0,0)
-      plane.style.cssText='position:absolute;inset:0;pointer-events:none;transform-origin:0 0'
-      stage.insertBefore(plane,names);temp.push(plane)
-      const pose=(x,y,s,r,h)=>'translate('+((.5-x*s*r)*100)+'%,'+((.5-y*s)*100*h/endH)+'%) scale('+(s*r)+','+(s*h/endH)+')'
-      tween(plane,[{transform:pose(...from,oldFx,oldH)},{transform:pose(cx,cy,z,fx,endH)}],duration)
-      tween(plane,[{opacity:1},{opacity:0}],200,duration-200,'ease-in-out')
-     }
-     if(Math.abs(delta)>1)tween(stage,[{clipPath:'inset(0 0 '+Math.max(0,-delta)+'px 0 round 20px)'},{clipPath:'inset(0 0 0px 0 round 20px)'}],duration)
-     for(const el of [names,tools,nav,back])tween(el,[{opacity:0},{opacity:1}],290,duration-300)
-     if(!holder.hidden){
-      const fresh=[...holder.children]
-      holder.append(previous);temp.push(previous)
-      tween(previous,[{opacity:1,transform:'translateY('+delta+'px)'},{opacity:0,transform:'translateY('+Math.min(0,delta*.35)+'px)'}],330)
-      for(const el of fresh)tween(el,[{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'translateY(0)'}],460,240)
-     }
-     const finish=()=>{
-      if(stopIntro!==finish)return
-      stopIntro=null;stage.endIntro=null;flying=false
-      for(const a of effects)a.cancel()
-      for(const el of temp)el.remove()
-     }
-     stopIntro=finish;stage.endIntro=finish
-
-     tween(stage,[{opacity:1},{opacity:1}],duration).onfinish=finish
-     return
-    }
-    const blendHeight=zoomContinent&&!reduce
-    if(blendHeight){
-     stage.style.height=oldH+'px'
-     names.replaceChildren()
-     sheet.width=Math.min(2200,stage.clientWidth*2)
-     sheet.height=Math.round(sheet.width*endH/stage.clientWidth)
-    }
-    function frame(t){
-     if(token!==flight||!stage.isConnected)return
-     if(start===null)start=t
-     const p=reduce?1:Math.min(1,Math.max(0,(t-start)/(zoomContinent?550:360)))
-     const k=zoomContinent?p*p*p*(10+p*(-15+6*p)):p*p*(3-2*p)
-     fx=oldFx+(endFx-oldFx)*k
-     z=Math.exp(Math.log(from[2])*(1-k)+Math.log(Z)*k)
-     const f=Math.abs(Z-from[2])<.00001?k:(1/z-1/from[2])/(1/Z-1/from[2])
-     cx=clamp(from[0]+(X-from[0])*f,z*fx);cy=clamp(from[1]+(Y-from[1])*f,z)
-     if(blendHeight&&p<1){
-      stage.style.height=(oldH+(endH-oldH)*k)+'px'
-      brush.drawImage(pre,0,0,pre.width,pre.height,sheet.width*(.5-z*fx*cx),sheet.height*(.5-z*cy),sheet.width*z*fx,sheet.height*z)
-     }else{
-      if(p===1){stage.style.height='';flying=false}
-      render(p<1)
-      if(p===1&&blendHeight)names.animate?.([{opacity:0},{opacity:1}],{duration:180,easing:'ease-out'})
-     }
-     if(p<1)requestAnimationFrame(frame)
-    }
-    requestAnimationFrame(frame)
-   }
-   function enter(k){
-    request++
-    chain=[{key:k,name:atlas.get(k).label,rows:[],level:1,box:views[k],notice:k==='Antarctica'?'No independent countries':''}]
-    fly(current())
-   }
-   async function choose(a,silent=false){
-    const id=++request,country=!a.unit
-    if(!silent&&country&&!current()&&z<1.95){const cont=continent(a.key);if(!cont)return;enter(cont);return}
-    let db
-    try{db=await boundaries()}catch(error){
-     console.error('Map boundaries unavailable',error)
-     if(id===request&&stage.isConnected)alert('Could not load map boundaries. Select the area again to retry.')
-     return
-    }
-    if(id!==request||!stage.isConnected)return
-    const rows=(db[a.key]||[]).map(([key,name,b,color,path,size])=>({key,name:regionName(region(key))||atlas.get(key)?.label||name||key,b,color,size,unit:true,x:(180+b[4])/360,y:(90-b[5])/180,path:new Path2D(path)}))
-    const box=a.b||focus[a.key]||(rows.length?[Math.min(...rows.map(r=>r.b[0])),Math.min(...rows.map(r=>r.b[1])),Math.max(...rows.map(r=>r.b[2])),Math.max(...rows.map(r=>r.b[3]))]:[360*a.x-180.16,89.84-180*a.y,360*a.x-179.84,90.16-180*a.y])
-    const name=country?atlas.get(a.key).label:a.name
-    if(country){
-     const k=continent(a.key)
-     if(!k)return
-     chain=[{key:k,name:atlas.get(k).label,rows:[],level:1,box:views[k]}]
-    }
-    chain.push({key:a.key,name,box,rows,level:country?2:current().level+1,selected:a,notice:!rows.length&&country?'No internal boundaries':''})
-    if(!silent)fly(current())
-   }
-   sheet.addEventListener('click',e=>{
-    if(dragged)return
-    const rect=sheet.getBoundingClientRect(),x=cx+((e.clientX-rect.left)/rect.width-.5)/(z*fx),y=cy+((e.clientY-rect.top)/rect.height-.5)/z
-    if(current()?.level>=2&&!admin.length)return
-    const list=admin.length?admin:shapes,m=admin.length?3600000:36000
-    const a=list.find(r=>(r.unit||atlas.has(r.key))&&brush.isPointInPath(r.path,x*m,y*m/2,'evenodd'))
-    if(a)choose(a)
-   })
-   let redraw=0
-   function render(anim=false){
-    redraw=0
-    if(!stage.isConnected)return
-    let W=stage.clientWidth,H=stage.clientHeight,d=Math.min(3,Math.max(2,devicePixelRatio||1))
-    if(!W||!H)return
-    if(sheet.width!==Math.round(W*d)||sheet.height!==Math.round(H*d)){sheet.width=Math.round(W*d);sheet.height=Math.round(H*d)}
-    terrain(brush,sheet.width,sheet.height,d)
-    names.replaceChildren();plus.disabled=z>=24000;minus.disabled=z<=1;if(anim===true)return
-    const used=[[0,0,33,33],[W-tools.offsetWidth-10,H-tools.offsetHeight-10,W,H]]
-    if(chain.length)used.push([0,0,nav.offsetWidth+37,nav.offsetHeight+9])
-    function label(key,text,u,v,type,item){
-     const x=W*(.5+(u-cx)*z*fx),y=H*(.5+(v-cy)*z)
-     if(x<0||y<0||x>W||y>H)return
-     const b=document.createElement(key?'button':'span')
-     b.className=key?'landTag '+type:'seaName'
-     if(key){b.dataset.map=key;b.onclick=()=>type==='continent'?enter(key):choose(item)}
-     b.textContent=text
-     if((type==='continent'&&W<540||!key)&&text.includes(' ')){const i=text.indexOf(' ');b.replaceChildren(text.slice(0,i),document.createElement('br'),text.slice(i+1))}
-     b.style.left=x+'px';b.style.top=y+'px';names.append(b)
-     if(type==='continent')return
-     let l=x-b.offsetWidth/2,r=x+b.offsetWidth/2,t=y-b.offsetHeight/2,f=y+b.offsetHeight/2
-     const fits=(dx,dy)=>l+dx>0&&r+dx<W&&t+dy>0&&f+dy<H&&!used.some(([a,b,c,d])=>l+dx<c&&r+dx>a&&t+dy<d&&f+dy>b)
-     if(fits(0,0)){used.push([l,t,r,f]);return}
-     if(item&&(type==='unit'&&admin.length<=45||['IN','PK','BD','JP','FR','GB','ES','DE','IT','NP','KR','LK','BR','MX','CA','AU','NZ','VN','TH','ID','PH','MY','EG','NG','KE','TR','IR','SA','AF','MM','ZA','AR','CN'].includes(key))){
-      const sign=x<W*.5?-1:1
-      for(let dist=20;dist<=Math.min(type==='unit'?98:48,W*.26);dist+=8){
-       for(const [a,h] of [[1,0],[-1,0],[.8,.6],[.8,-.6],[-.8,.6],[-.8,-.6],[0,1],[0,-1]]){
-        const dx=sign*a*dist,dy=h*dist
-        if(!fits(dx,dy))continue
-        b.style.left=x+dx+'px';b.style.top=y+dy+'px'
-        used.push([l+dx,t+dy,r+dx,f+dy])
-        brush.save();brush.scale(sheet.width/W,sheet.height/H);brush.beginPath();brush.moveTo(x,y);brush.lineTo(x+dx,y+dy);brush.lineWidth=.8;brush.strokeStyle='#365e69aa';brush.stroke()
-        brush.beginPath();brush.arc(x,y,1.8,0,Math.PI*2);brush.fillStyle='#27545f';brush.fill();brush.restore();return
-       }
-      }
-     }
-     b.remove()
-    }
-    if(current()?.level>=2){
-     if(!admin.length)label(null,current().name,.5*(current().box[0]+current().box[2])/360+.5,.5-.5*(current().box[1]+current().box[3])/180,'unit')
-     const ranked=admin.slice().sort((a,b)=>Number(b.key==='inwb')-Number(a.key==='inwb'))
-     for(const a of ranked)label(a.key,a.name,a.x,a.y,'unit',a)
-    }else if(!chain.length&&z<1.95){
-     for(const [key,[x,y]] of Object.entries(marks))label(key,atlas.get(key).label,x,y,'continent')
-     for(const [text,x,y] of [['প্রশান্ত মহাসাগর',.107,.537],['আটলান্টিক মহাসাগর',.385,.36],['ভারত মহাসাগর',.675,.665]])label(null,text,x,y)
-    }else{
-     const order=['BD','IN','US','CN','BR','FR','AU','EG','PK','JP','ID','KR','TH','SA','DE','GB','IT','MY','PH','ES','VN','CA','NZ','MX','NP','LK']
-     const rank=a=>order.includes(a.key)?order.indexOf(a.key):20
-     for(const a of shapes.filter(a=>atlas.has(a.key)&&(!chain.length||continent(a.key)===current().key)).sort((a,b)=>rank(a)-rank(b)))label(a.key,atlas.get(a.key).label,a.key==='RU'&&current()?.key==='Europe'?.60:a.x,a.y,'country',a)
-    }
-   }
-   function move(k,x=.5,y=.5,dx=0,dy=0){
-    stopIntro?.()
-    if(k<1&&current()&&z*k<(current().fit||1)*.74){request++;chain.pop();fly(current()||home);return}
-    flight++;if(flying){flying=false;stage.style.height=''}const old=z;z=Math.min(24000,Math.max(1,z*k))
-    const bound=n=>Math.max(.5/z,Math.min(1-.5/z,n))
-    cx=clamp(cx+((x-.5)*(1/old-1/z)-dx/z)/fx,z*fx);cy=bound(cy+(y-.5)*(1/old-1/z)-dy/z)
-    mapViews.set(entry.key,{cx,cy,z})
-    if(!redraw)redraw=requestAnimationFrame(render)
-   }
-   plus.onclick=()=>move(2);minus.onclick=()=>move(.5)
-   stage.title='To zoom, hold + / − or Ctrl and scroll';stage.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();let r=stage.getBoundingClientRect();move(Math.exp(-e.deltaY*.002), (e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)},{passive:false})
-   function center(){
-    const [a,b=a]=points.values()
-    return [(a.x+b.x)/2,(a.y+b.y)/2,Math.hypot(a.x-b.x,a.y-b.y)]
-   }
-   let dragStart,dragged=false
-   stage.onpointerdown=e=>{
-    if(nav.contains(e.target)||tools.contains(e.target)||points.size>=2)return
-    if(!points.size){dragged=false;dragStart=[e.clientX,e.clientY]}
-    points.set(e.pointerId,{x:e.clientX,y:e.clientY});if(points.size>1)dragged=true
-    e.target.setPointerCapture(e.pointerId)
-   }
-   stage.onpointermove=e=>{
-    if(!points.has(e.pointerId))return
-    if(e.pointerType==='touch'&&!dragged&&points.size===1&&Math.abs(e.clientY-dragStart[1])>Math.abs(e.clientX-dragStart[0]))return
-    if(!dragged&&Math.hypot(e.clientX-dragStart[0],e.clientY-dragStart[1])<5)return
-    dragged=true
-    for(const id of points.keys())if(!stage.hasPointerCapture(id))stage.setPointerCapture(id)
-    const [x,y,d]=center(),r=stage.getBoundingClientRect()
-    points.set(e.pointerId,{x:e.clientX,y:e.clientY})
-    const [xx,yy,dd]=center()
-    move(d&&dd?dd/d:1,(x-r.left)/r.width,(y-r.top)/r.height,(xx-x)/r.width,(yy-y)/r.height)
-   }
-   stage.onpointerup=stage.onpointercancel=e=>points.delete(e.pointerId)
-   stage.addEventListener('click',e=>{if(dragged&&e.detail&&!tools.contains(e.target)&&!nav.contains(e.target)){e.stopImmediatePropagation();e.preventDefault()}},true)
-   stage.ondblclick=e=>{if(e.target===sheet){let r=stage.getBoundingClientRect();move(2,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)}}
-   if(restore){
-    cv.enterMap=enter
-    const [k,...rest]=restore
-    if(k&&views[k]){
-     chain=[{key:k,name:atlas.get(k).label,rows:[],level:1,box:views[k]}]
-     for(const key of rest){
-      const item=(current().level===1?shapes:current().rows).find(a=>a.key===key)
-      if(!item)break
-      await choose(item,true)
-      if(!stage.isConnected)return
-     }
-    }
-    fly(current()||home,true)
-   }else if(!cv.pendingPlace)render()
-   cv.enterMap=enter
-   if(cv.pendingPlace){const key=cv.pendingPlace;cv.pendingPlace=null;enter(key)}
-   else if(!restore)updatePersonal()
-   const observer=new ResizeObserver(()=>{if(!stage.isConnected)observer.disconnect();else if(!flying)render()});observer.observe(stage)
-  }
-  let epoch=null
-
-  function step(now){
-   if(!stage.isConnected)return
-   if(epoch===null)epoch=now
-   const p=reduce?1:Math.min(1,Math.max(0,(now-epoch)/620))
-   draw(p*p*(3-2*p))
-   if(p<1){requestAnimationFrame(step);return}
-   stage.style.cssText=cv.pendingPlace?'height:'+targetHeight+'px':'';activate()
-  }
-  if(restore||direct)await activate();else step(performance.now())
- }
- hit.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){lon+=e.key==='ArrowLeft'?-12:12;paint()}}
- const toggle=hit.parentNode.querySelector('#spin');toggle.onclick=()=>{auto=!auto;toggle.textContent=auto?'Ⅱ':'▶';toggle.setAttribute('aria-label',auto?'Pause rotation':'Resume rotation')};if(!auto){auto=true;toggle.click()}
- const locate=hit.parentNode.querySelector('#locate'),status=hit.parentNode.querySelector('#locStatus')
- locate.onclick=()=>{
- if(locate.disabled)return
- const show=message=>{status.hidden=false;status.textContent=message}
- const fail=err=>{
- locate.disabled=false
- show(err?.code===1?'Allow location access.':'Location unavailable. Enable location and try again.')
- }
- if(!window.isSecureContext||!navigator.geolocation)return show('Open a secure browser window to use location.')
- locate.disabled=true;show('Finding your location…')
- try{navigator.geolocation.getCurrentPosition(({coords})=>{
- if(!cv.isConnected)return
- marker=coords;lon=coords.longitude;lat=coords.latitude
- if(auto)toggle.click()
- paint();locate.disabled=false
- show([lat,lon].map(v=>v.toLocaleString('en-US',{maximumFractionDigits:4})+'°').join(', '))
- },fail,{timeout:10000,maximumAge:30000})}catch(e){fail(e)}
- }
- function tick(t){if(!cv.isConnected)return;if(t-last>55){if(!unfolded&&auto&&!drag&&!document.hidden&&cv.getBoundingClientRect().bottom>0){lon+=Math.min(t-last,100)*.0027;paint()}last=t}requestAnimationFrame(tick)}
- requestAnimationFrame(tick)
-}
 const [zones,units]=wmData.countries.atlas;
 const atlas=new Map([['world',{label:'পৃথিবী',kids:[],type:'root'}]])
 function attach(key,parent,label,en,type){
@@ -1495,41 +1009,17 @@ shell.connect({
 applyCountry('BD')
 
 const atlasUrl=k=>k==='world'?'atlas':'atlas/'+k
-function trailWorld(key){
- let items=[]
- for(let k=key;k;k=atlas.get(k).parent)items.unshift(`<button data-nav="${atlasUrl(k)}">${E(atlas.get(k).label)}</button>`)
- return '<div class="track"><button data-nav="">Home</button> › '+items.join(' › ')+'</div>'
-}
-function globePanel(){
- return `<section class="space"><button class="ball" aria-label="View continents on the world map"><canvas id="planet" width="400" height="400"></canvas></button><button class="earthlink" id="locate">আমার অবস্থান</button><span role="status" id="locStatus" style="color:white;font-size:13px;text-align:center;max-width:90%" hidden></span><button id="spin" aria-label="Pause rotation">Ⅱ</button></section>`
-}
-function atlasRow(k){
- const a=atlas.get(k),count=a.kids.length,isCont=a.type==='continent'
- let hint=isCont?bn(myCountries(k).length)+' territories':a.type==='zone'?bn(count)+' countries':a.en
- return `<button class="row geo" data-nav="${atlasUrl(k)}">${isCont?`<canvas width="94" height="94" data-globe="${k}"></canvas>`:icon(4)}<span><b>${E(a.label)}</b><small>${E(hint)}</small></span>›</button>`
-}
 function showAtlas(key='world'){
  if(!atlas.has(key))return navigate('#/atlas')
- const a=atlas.get(key),parent=a.parent,unit=key==='BD'||key==='inwb',list=a.kids
- let heading={root:'Continents',continent:'Geographic regions',zone:'Countries',country:'Administrative regions',unit:'Subregions'}[a.type]
- let form=keys=>'<div class="geolist">'+keys.map(atlasRow).join('')+'</div>',body=''
- if(unit){
- const divs=all().filter(r=>r.level==='division'&&west(r)===(key==='inwb'))
- body='<h3>Divisions</h3><div class="areas">'+divs.map((r,i)=>`<button class="area" data-nav="region/${r.id}">${drawing(r,i)}<b>${E(regionName(r))}</b><small>${childCountLabel(r)}</small></button>`).join('')+'</div>'
- }else if(key==='IN'){
- let ut='inan inch indh indl injk inla inld inpy'.split(' ')
- body='<h3>States · 28</h3>'+form(['inwb',...list.filter(k=>!ut.includes(k)&&k!=='inwb')])+'<h3>Union territories · 8</h3>'+form(ut)
- }else if(!list.length){
- body='<div class="panel">'+(key==='Antarctica'?'Antarctica has no independent countries.':key==='VA'?'The Vatican is an independent city-state.':'No smaller administrative units are listed for this area.')+'</div>'
- }else body=(key==='world'?'':`<h3>${heading} · ${bn(list.length)}</h3>`)+form(list)
- if(a.type==='continent')body=''
- appRoot.innerHTML=`<main class="wrap atlas">${trailWorld(key)}<div class="line"><h2>${key==='world'?'Continents':E(a.label)}</h2>${['country','unit'].includes(a.type)?`<button class="light" data-nav="write/geo-${key}">＋ Write in diary</button>`:''}</div><div id="myPlace"></div>${body}</main>`
+ const a=atlas.get(key),trail=[]
+ for(let k=key;k;k=atlas.get(k).parent)trail.unshift({path:atlasUrl(k),label:atlas.get(k).label})
+ const notice=!a.kids.length&&a.type!=='continent'&&key!=='BD'&&key!=='inwb'
+  ?key==='VA'?'The Vatican is an independent city-state.':'No smaller administrative units are listed for this area.'
+  :undefined
+ shell.explorer.show(appRoot,{kind:'atlas',trail,title:key==='world'?'Continents':a.label,
+  diary:['country','unit'].includes(a.type)?'write/geo-'+key:undefined,notice})
  personalAtlas(key)
- if($('#myPlace .placeGrid')&&a.type!=='continent'){
-  for(const n of [...document.querySelector('.atlas').children])if(n.matches('h3,.areas,.geolist'))n.remove()
- }
  document.title=a.label+' — WorldMirror'
- document.querySelectorAll('[data-globe]').forEach(c=>{let v=zones[c.dataset.globe];globe(c,v[2],v[3])})
 }
 
 let preferences={}
@@ -1554,6 +1044,9 @@ async function savePlace(parent,key){
 }
 const myLevel=k=>({BD:'Division',IN:'State / Union territories',US:'State',AU:'State / Region',CA:'Province / Region',JP:'Prefecture',PK:'Province / Region',NP:'Province',CN:'Province / Region',DE:'State',BR:'State',inwb:'District'}[k]||'Region')
 const myCountries=k=>atlas.get(k).kids.flatMap(g=>atlas.get(g).kids)
+
+const globe=createGlobe({readData,wmData,rememberMap,record,personalWorld,atlas,region,navigate,$,
+ personalButton,myCountries,atlasUrl,personalRegion,all,regionName,LEVEL_LABEL,childOf,myLevel,mapViews,currentKey:()=>entry.key})
 const placeName=k=>regionName(region(k))||atlas.get(k)?.label||k
 function continentIcon(key){
  const index=['Asia','Africa','Europe','NorthAmerica','SouthAmerica','Oceania','Antarctica'].indexOf(key)
@@ -1768,6 +1261,7 @@ function showCountryProfile(host,key){
 
 function personalButton(host,parent,title,items,go,heading=placeName(parent)){
  if(!host)return
+ shell.explorer.clearCards()
  host._fade?.cancel();host._fade=null;host.inert=false
  civicLeaders(host,parent)
  showCountryProfile(host,parent)
@@ -1785,53 +1279,40 @@ function personalButton(host,parent,title,items,go,heading=placeName(parent)){
  host.append(btn,grid)
  worldSearch(btn)
  if(!items.length){grid.remove();return}
- build()
- function build(){
-  const ordered=homeCards?rows:rows.slice().sort((a,b)=>Number(b===saved)-Number(a===saved)||a.name.localeCompare(b.name,placeLang,{numeric:true}))
-  rememberOrder(parent,ordered)
-  for(const [i,row] of ordered.entries()){
-   const k=row.key,meta=atlas.get(k),r=region(k),card=document.createElement('button')
-   card.className='placeCard';card.type='button';card.dataset.place=k
-   card.setAttribute('aria-pressed',String(row===saved))
-   let sub=meta?.en||r?.name_en||''
-   if(meta?.type==='continent'){
-    card.innerHTML=continentIcon(k).replace(/<\/svg>$/,`<circle cx="66" cy="13" r="13" fill="#0b584a" stroke="#fff" stroke-width="2"/><text x="66" y="18.3" text-anchor="middle" fill="white" font-family="BanglaDigits,Hind,sans-serif" font-weight="700" font-size="16">${bn(myCountries(k).length)}</text></svg>`)
-    const n=myCountries(k).length;sub=bn(n)+' territories'
-   }else if(meta?.type==='country'&&countryFlags[k]){
-    const flag=document.createElement('img');flag.src=countryFlags[k];flag.alt='';flag.className='flagIcon'
-    const count=mappedCounts[k]||0
-    const stamp=document.createElement('div');stamp.className='flagStamp'
-    const badge=document.createElement('div');badge.className='flagCount';badge.setAttribute('aria-hidden','true')
-    if(count>99)badge.style.fontSize='15cqw';badge.textContent=count?bn(count):'–';stamp.append(flag,badge);card.append(stamp)
-    const kind=({BD:'Division',JP:'Prefecture',DE:'State',TR:'Province',LK:'District',AF:'Province',IR:'Province'})[k]||'Region'
-    sub=count?bn(count)+' '+kind.toLowerCase()+(count===1?'':'s'):'No data'
-
-    if(row.name.length>13)card.classList.add('longCountry')
-   }else if(r?.level==='division'){
-    const ix=all().filter(x=>x.level==='division'&&west(x)===west(r)).findIndex(x=>x.id===k)
-    card.innerHTML=drawing(r,ix);sub=childCountLabel(r)
-   }else areaGraphic(card,row,r,i)
-   const copy=document.createElement('span')
-   copy.innerHTML='<b>'+E(row.name)+'</b>'+(sub&&sub!==row.name?'<small>'+E(sub)+'</small>':'')
-   card.append(copy)
-   card.onclick=async()=>{
-    const origin=epochNav,originKey=entry.key
-    if(grid.inert)return
-    grid.inert=true
-    try{
-     await savePlace(parent,k)
-     if(!host.contains(grid)||!host.isConnected)return
-     if(epochNav!==origin||entry.key!==originKey){grid.inert=false;return}
-     await go(k)
-     if(host.contains(grid))grid.inert=false
-    }catch{
-     grid.inert=false
-     if(host.isConnected){const msg=document.createElement('p');msg.className='warn';msg.textContent='Please try again.';host.append(msg)}
-    }
+ const ordered=homeCards?rows:rows.slice().sort((a,b)=>Number(b===saved)-Number(a===saved)||a.name.localeCompare(b.name,placeLang,{numeric:true}))
+ rememberOrder(parent,ordered)
+ const places=ordered.map((row,i)=>{
+  const k=row.key,meta=atlas.get(k),r=region(k)
+  const place={id:k,name:row.name,selected:row===saved,subtitle:meta?.en||r?.name_en||''}
+  if(meta?.type==='continent'){
+   const count=bn(myCountries(k).length)
+   place.subtitle=count+' territories'
+   place.draw=target=>{
+    target.innerHTML=continentIcon(k).replace(/<\/svg>$/,`<circle cx="66" cy="13" r="13" fill="#0b584a" stroke="#fff" stroke-width="2"/><text x="66" y="18.3" text-anchor="middle" fill="white" font-family="BanglaDigits,Hind,sans-serif" font-weight="700" font-size="16">${count}</text></svg>`)
    }
-   grid.append(card)
-  }
- }
+  }else if(meta?.type==='country'&&countryFlags[k]){
+   const count=mappedCounts[k]||0
+   const kind=({BD:'Division',JP:'Prefecture',DE:'State',TR:'Province',LK:'District',AF:'Province',IR:'Province'})[k]||'Region'
+   place.flag=countryFlags[k];place.count=count?bn(count):'–';place.compact=count>99
+   place.subtitle=count?bn(count)+' '+kind.toLowerCase()+(count===1?'':'s'):'No data'
+  }else if(r?.level==='division'){
+   const ix=all().filter(x=>x.level==='division'&&west(x)===west(r)).findIndex(x=>x.id===k)
+   place.draw=target=>{target.innerHTML=drawing(r,ix)}
+   place.subtitle=childCountLabel(r)
+  }else place.draw=target=>areaGraphic(target,row,r,i)
+  return place
+ })
+ shell.explorer.cards(grid,{places,async choose(k){
+  const origin=epochNav,originKey=entry.key
+  if(grid.inert)return
+  grid.inert=true
+  try{
+   await savePlace(parent,k)
+   if(host.contains(grid)&&host.isConnected&&epochNav===origin&&entry.key===originKey)await go(k)
+  }catch{
+   if(grid.isConnected){const msg=document.createElement('p');msg.className='warn';msg.textContent='Please try again.';host.append(msg)}
+  }finally{grid.inert=false}
+ }})
 }
 function personalRegion(host,r){
  const kids=all().filter(x=>x.parent===r.id).map(x=>x.id)
@@ -1854,10 +1335,17 @@ function personalAtlas(k){
 }
 
 async function renderHome(){
- appRoot.innerHTML=`<main class="wrap">${globePanel()}<div id="myPlace"></div>
- </main>`
- personalWorld();const cv=$("#planet");cv.restorePath=entry.path;const globeReady=globe(cv,87,20,true)
- if(cv.restorePath)await globeReady
+ shell.explorer.show(appRoot,{kind:'home'})
+ personalWorld()
+ const cv=$('#planet')
+ cv.restorePath=entry.path
+ const ready=globe(cv,87,20).catch(()=>{
+  if(!cv.isConnected)return
+  cv.dispatchEvent(new Event('globeerror'))
+  cv.enterMap=k=>navigate('#/'+atlasUrl(k))
+  cv.parentElement.onclick=()=>navigate('#/atlas')
+ })
+ if(cv.restorePath)await ready
 }
 function renderSearchPage(){appRoot.innerHTML='<main class="wrap"><h2>Search</h2>'+searchBar+'</main>';finder();if(!positions.has(entry.key))$('#q').focus({preventScroll:true})}
 let me=null,myDistrict='',notes=[],admin=false,db,storage=true
@@ -1947,73 +1435,36 @@ function write(id){
 }
 
 async function renderRegionPage(id) {
-  appRoot.innerHTML = `
-    <header class="strata-header" id="pageHeader">
-      <div class="container" style="padding:0;">
-        <div id="trail" class="trail"></div>
-        <div id="levelTag"></div>
-        <h1 class="region-title" id="regionTitle">Loading...</h1>
-      </div>
-    </header>
-    <main class="container" id="mainContent"><p class="loading">Loading information...</p></main>
-    <footer class="site-footer">WorldMirror</footer>
-  `;
-  const header = document.getElementById("pageHeader");
-  const main = document.getElementById("mainContent");
-
-  let region;
-  try { region = await Api.getRegion(id); }
-  catch (e) { console.error(e); main.innerHTML = `<p class="error-state">Could not load information.</p>`; return; }
-  if (!region) { header.querySelector('#regionTitle').textContent='Area not found'; main.innerHTML = `<p class="error-state">No information found for this area.</p>`; return; }
-
-  document.title = `${regionName(region)} — WorldMirror`;
-  header.setAttribute("data-level", region.level);
-  document.getElementById("levelTag").innerHTML = `<span class="level-tag">${LEVEL_LABEL[region.level] || ""}</span>`;
-  document.getElementById("regionTitle").textContent = regionName(region);
-
-  const ancestors = await Api.getAncestors(region);
-  const trail = document.getElementById("trail");
-  trail.innerHTML = `<span data-nav="" tabindex="0" role="link" style="cursor:pointer;">WorldMirror</span>`;
-  for(const [key,label] of [['atlas','পৃথিবী'],['atlas/Asia','এশিয়া'],['atlas/SouthAsia','দক্ষিণ এশিয়া'],...(west(region)?[['atlas/IN','ভারত'],['atlas/inwb','পশ্চিমবঙ্গ']]:[['atlas/BD','বাংলাদেশ']])]){
-    trail.appendChild(el(`<span class="sep">/</span>`));trail.appendChild(el(`<span data-nav="${key}" tabindex="0" role="link">${E(atlas.get(key.split("/")[1]||"world")?.label||label)}</span>`))
+  const serial=epochNav
+  const show=view=>shell.explorer.show(appRoot,view)
+  show({kind:'status',title:'Loading...',text:'Loading information...',error:false})
+  let region,ancestors
+  try {
+    region=await Api.getRegion(id)
+    if(region)ancestors=await Api.getAncestors(region)
+  }catch(error){
+    if(serial!==epochNav)return
+    console.error(error)
+    return show({kind:'status',title:'Loading...',text:'Could not load information.',error:true})
   }
-  ancestors.forEach(a => {
-    trail.appendChild(el(`<span class="sep">/</span>`));
-    trail.appendChild(el(`<span data-nav="region/${a.id}" tabindex="0" role="link" style="cursor:pointer;">${E(regionName(a))}</span>`));
-  });
-  trail.appendChild(el(`<span class="sep">/</span>`));
-  trail.appendChild(el(`<span>${E(regionName(region))}</span>`));
-
-  main.innerHTML = `<div id="myPlace"></div><button class="solid" data-nav="write/${region.id}">＋ Write in diary</button>`;
-  personalRegion(main.querySelector("#myPlace"),region)
-  if(region.blog)main.appendChild(el(`<section><h2 class="section-title">Description</h2><p class="blog-text">${escapeHtml(region.blog)}</p></section>`))
-  if (region.gallery && region.gallery.length) {
-    const s = el(`<section><h2 class="section-title"><span class="bar"></span>Photo</h2><div class="gallery" id="galleryGrid"></div></section>`);
-    main.appendChild(s);
-    const grid = s.querySelector("#galleryGrid");
-    region.gallery.forEach(url => grid.appendChild(el(`<img src="${escapeHtml(url)}" alt="${E(regionName(region))}" loading="lazy">`)));
-  }
-
-  if (region.spots && region.spots.length) {
-    const s = el(`<section><h2 class="section-title"><span class="bar"></span>Attractions</h2><div id="spotsList"></div></section>`);
-    main.appendChild(s);
-    const list = s.querySelector("#spotsList");
-    region.spots.forEach(sp => list.appendChild(el(`<div class="spot-card"><h4>${escapeHtml(sp.name)}</h4>${sp.description ? `<p>${escapeHtml(sp.description)}</p>` : ""}</div>`)));
-  }
-
-  if (region.features && region.features.length) {
-    const s = el(`<section><h2 class="section-title"><span class="bar"></span>Features</h2><ul class="feature-list" id="featureList"></ul></section>`);
-    main.appendChild(s);
-    const ul = s.querySelector("#featureList");
-    region.features.forEach(f => ul.appendChild(el(`<li>${escapeHtml(f)}</li>`)));
-  }
-
-  const peopleSection = el(`<section><h2 class="section-title"><span class="bar"></span>Local contacts</h2><div class="people-list" id="peopleGrid"></div></section>`);
-  main.appendChild(peopleSection);
-  const peopleGrid = peopleSection.querySelector("#peopleGrid");
+  if(serial!==epochNav)return
+  if(!region)return show({kind:'status',title:'Area not found',text:'No information found for this area.',error:true})
+  const title=regionName(region)
+  document.title=title+' — WorldMirror'
+  const keys=['world','Asia','SouthAsia',...(west(region)?['IN','inwb']:['BD'])]
+  const trail=[{path:'',label:'WorldMirror'},
+    ...keys.map(k=>({path:atlasUrl(k),label:atlas.get(k).label})),
+    ...ancestors.map(a=>({path:'region/'+a.id,label:regionName(a)}))]
+  const {level,blog,gallery,spots,features}=region
+  show({kind:'region',title,trail,level,tag:LEVEL_LABEL[level]||'',id:region.id,blog,gallery,spots,features})
+  const main=$('#mainContent')
+  personalRegion(main.querySelector('#myPlace'),region)
+  const peopleSection=main.querySelector('#localContacts')
+  const peopleGrid=peopleSection.querySelector('#peopleGrid')
   peopleGrid.innerHTML = `<p class="loading" style="padding:10px 0;">Loading...</p>`;
   try {
     const people = await Api.getPeople(region.id);
+    if(serial!==epochNav)return
     peopleGrid.innerHTML = "";
     if(!people.length)peopleSection.hidden=true;
     if(!people.length&&!region.blog&&!region.gallery?.length&&!region.spots?.length&&!region.features?.length&&!main.querySelector('#myPlace .placeCard'))main.appendChild(el('<p class="empty-note">No local information yet.</p>'));

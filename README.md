@@ -1,6 +1,6 @@
-# WorldMirror · Phase 2B
+# WorldMirror · Phase 2C
 
-এই কপিতে Next.js App Router, React ও TypeScript strict দিয়ে অ্যাপ চালু হয়। পাঁচটি ট্যাব, গ্লোব, ফর্ম ও ডেটা সংরক্ষণ এখনো Phase 1B-এর engine চালায়। এই সংস্করণ ডেমো পরীক্ষার জন্য।
+এই কপিতে Next.js App Router, React ও TypeScript strict দিয়ে অ্যাপ চালু হয়। Home, Atlas ও এলাকার পেজ React-এ চলে। পুরোনো ইঞ্জিন রাউটিং, অন্যান্য ট্যাব, ফর্ম ও ডেটা সংরক্ষণ চালায়। এই সংস্করণ ডেমো পরীক্ষার জন্য।
 
 ## VS Code
 
@@ -27,7 +27,9 @@ Windows-এ পরীক্ষাগুলো ডিফল্টভাবে Mic
 
 - src/app পেজ, metadata, loading ও retry দেখায়। CSS Modules নতুন অংশের স্টাইল রাখে।
 - src/components-এ React হেডার, মেনু, দেশ নির্বাচন, নিচের ট্যাব ও সাধারণ কন্ট্রোল আছে। core/tokens.css-এ ফন্ট, রং, মাপ ও অ্যানিমেশনের মান থাকে।
-- src/bridge/bootstrap.ts ডেটা যাচাই করে। src/bridge/shell.ts-এর মাধ্যমে ইঞ্জিন ও React তথ্য আদানপ্রদান করে। রাউটিং, Back এবং #app, #modeBanner ও #modalRoot-এর ভেতরের কনটেন্ট ইঞ্জিন নিয়ন্ত্রণ করে। একই DOM-এ দুবার render কোরো না।
+- src/bridge/bootstrap.ts ডেটা যাচাই করে। src/bridge/shell.ts-এর মাধ্যমে ইঞ্জিন ও React তথ্য আদানপ্রদান করে। ইঞ্জিন রুট বদলানোর আগে explorer.clear() দিয়ে কার্ড ও পেজ আনমাউন্ট করে। একই DOM-এ দুবার render কোরো না।
+- src/features/explorer/ পেজ, গ্লোবের নিয়ন্ত্রণ ও কার্ড তৈরি করে। core/explorer/globe.js ক্যানভাসে গ্লোব ও মানচিত্র আঁকে। core/engine.js স্থান বাছাই, সার্চ ও দেশের অতিরিক্ত তথ্য সরবরাহ করে।
+- [প্রকল্পের কাঠামো](docs/PROJECT_ARCHITECTURE.md) ও [মাইগ্রেশন পরিকল্পনা](docs/MIGRATION_PLAN.md) দেখো।
 - core/base.css, fonts, registry এবং data ফাইলগুলোর উৎস আগের পথেই আছে। public/core এবং public/data build-এর সময় কপি হয়। সেখানে সরাসরি সম্পাদনা কোরো না।
 - vercel.json স্থির export-এর জন্য out ব্যবহার করে। API ও Supabase চালুর আগে static export সরিয়ে Next.js server runtime ও পরিবেশভিত্তিক প্রবেশাধিকার যাচাই করতে হবে।
 - VERCEL_ENV থাকলে সেটিই প্রাধান্য পায়। স্থানীয় WM_STAGE মান development, preview বা production। তিনটিতেই ব্যক্তিগত তথ্য কেবল স্থানীয় ডেমো স্টোরেজে থাকে। ডেটাবেস সংযোগ চালু হয়নি।

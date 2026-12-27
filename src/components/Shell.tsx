@@ -1,3 +1,4 @@
+import {createExplorer} from '../features/explorer/mount'
 import {useEffect, useLayoutEffect, useRef, useState} from 'react'
 import type {PreparedApp} from '../bridge/bootstrap'
 import type {ShellActions} from '../bridge/shell'
@@ -80,7 +81,7 @@ export function Shell({app, fail}: {app: PreparedApp, fail(error: unknown): void
   useEffect(() => {
     if (started.current) return
     started.current = true
-    app.start({connect, setRoute, setDrawer,
+    app.start({explorer: createExplorer(), connect, setRoute, setDrawer,
       setCountry: (code, name) => updateCountry({code, name})
     }).catch(fail)
   }, [app, fail])

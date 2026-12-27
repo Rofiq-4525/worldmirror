@@ -7,6 +7,7 @@ export interface ShellActions {
 }
 
 export interface ShellBridge {
+  explorer: ReturnType<typeof import('../features/explorer/mount').createExplorer>
   connect(actions: ShellActions): void
   setCountry(code: string, name: string): void
   setDrawer(open: boolean): void
