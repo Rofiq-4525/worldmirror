@@ -389,86 +389,16 @@ function community(id){
  if(!shown)return unavailable('community')
 }
 
-let wmShelfType=0,wmShelfTab=0,wmShelfFilter='',wmShelfQ='',wmReading
-
-const wmReaderEntries=new Set()
 function wmLibrary(id){
- const {wmBooks}=wmData.library
- const {cmPeople}=wmData.community
- const root=document.createElement('main');root.className='wNews lb';appRoot.replaceChildren(root)
- const writer=i=>i<6?cmPeople[wmBooks[i][1]][0]:'বিশ্বদর্পন'
- const name=i=>wmBooks[i][0]
- const storeRead=()=>{try{vault.write('reading',wmReading)}catch{root.querySelector('.lbHint').textContent='Session only'}}
- const cover=i=>'<span class="lbArt" style="--x:'+i%3*50+'%;--y:'+Math.floor(i/3)*50+'%;--ink:'+(i%2?'#392e24':'#fff9e9')+'"><span lang="bn">'+E(i<6?name(i):writer(i))+'</span></span>'
- const tile=i=>'<button class="lbTile" data-read="'+i+'">'+cover(i)+'<b>'+E(name(i))+'</b><small>'+E(writer(i))+'</small></button>'
- const grid=ids=>'<div class="lbGrid">'+ids.map(tile).join('')+'</div>'
- if(/^[0-8]$/.test(id)){
-  const i=Number(id),book=wmBooks[i];let p=wmReading.pages[i]||0
-  document.title=name(i)+' — WorldMirror'
-  wmReading.last=[i,...wmReading.last.filter(n=>n!==i)]
-  function read(){
-   const saved=wmReading.saved.includes(i)
-   root.innerHTML='<div class="wnTools"><button id="lbBack">← Library</button><button id="lbSave" aria-pressed="'+saved+'">'+(saved?'Saved ✓':'Save')+'</button></div><div class="lbIntro">'+cover(i)+'<div><small>'+book[2]+'</small><h1>'+name(i)+'</h1><button id="lbWriter">'+writer(i)+'</button></div></div><div class="lbHint">Sample edition · Page '+(p+1)+' of 3</div><article class="lbText" lang="bn">'+E(book[p+3])+'</article><div class="lbTurn"><button '+(!p?'disabled':'')+'>← Previous</button><button>'+(p===2?'Finish':'Next →')+'</button></div>'
-   wmReading.pages[i]=p;storeRead()
-   const back=()=>wmReaderEntries.has(entry.key)?history.back():navigate('#/library')
-   $('#lbBack').onclick=back
-   $('#lbSave').onclick=()=>{wmReading.saved=saved?wmReading.saved.filter(n=>n!==i):[i,...wmReading.saved];read()}
-   $('#lbWriter').onclick=()=>{if(i<6)navigate('#/community/profile-'+book[1]);else back()}
-   root.querySelectorAll('.lbTurn button').forEach((b,j)=>b.onclick=()=>{if(j&&p===2){wmReading.last=wmReading.last.filter(n=>n!==i);delete wmReading.pages[i];storeRead();back();return}p+=j?1:-1;read();scrollTo(0,0)})
-  }
-  read();return
- }
- document.title='Library — WorldMirror'
- const tabs=(list,sel,key)=>list.map((t,i)=>'<button data-'+key+'="'+i+'" aria-pressed="'+(i===sel)+'">'+t+'</button>').join('')
- root.innerHTML='<div class="wnNav"><nav class="wnTone">'+tabs(['E-books','Magazines'],wmShelfType,'kind')+'</nav><nav class="wnTopics">'+tabs(['For You','Latest','Categories','Authors','My Library'],wmShelfTab,'shelf')+'</nav></div><div class="lbFind">'+icon(1)+'<input type="search" placeholder="Search by title or author" aria-label="Search library"></div><div class="lbResults"></div>'
- const input=root.querySelector('input'),results=root.querySelector('.lbResults');input.value=wmShelfQ
- function show(){
-  const base=(wmShelfType?[6,7,8]:[0,1,2,3,4,5]).filter(n=>wmBooks[n]),filter=i=>wmShelfTab===2?wmBooks[i][2]:writer(i)
-  let ids=base.filter(i=>norm(name(i)+writer(i)+wmBooks[i][2]).includes(norm(wmShelfQ)))
-  let html=''
-  if(wmShelfTab===2||wmShelfTab===3){
-   html='<div class="cmTags">'+['',...new Set(base.map(filter))].map(t=>'<button data-choice="'+E(t)+'" aria-pressed="'+(wmShelfFilter===t)+'">'+(t||'All')+'</button>').join('')+'</div>'
-   if(wmShelfFilter)ids=ids.filter(i=>filter(i)===wmShelfFilter)
-  }
-  const resume=wmReading.last.filter(i=>ids.includes(i))
-  if((!wmShelfTab||wmShelfTab===4)&&resume.length&&!wmShelfQ)html+='<h2>Continue Reading</h2>'+resume.slice(0,wmShelfTab?6:1).map(i=>'<button class="lbResume" data-read="'+i+'">'+cover(i)+'<span>'+name(i)+'<small>Page '+(wmReading.pages[i]+1)+' of 3</small></span>→</button>').join('')
-  if(wmShelfTab===4)ids=wmReading.saved.filter(i=>ids.includes(i))
-  if(wmShelfTab===1&&!wmShelfType)ids.reverse()
-  const heading=wmShelfQ?'Search results':wmShelfTab===4?'Saved':wmShelfType?'বিশ্বদর্পন':wmShelfTab===0?'Featured Books':['','Latest','Categories','Authors'][wmShelfTab]
-  html+='<h2>'+heading+'</h2>'
-  if(!ids.length)html+='<div class="wnEmpty">'+(wmShelfTab===4?'Open a title and tap Save to keep it here.':'No matching titles.')+'</div>'
-  else if(!wmShelfTab&&!wmShelfType&&!wmShelfQ)html+=grid(ids.slice(0,3))+'<h2>New Arrivals</h2>'+grid(ids.slice(3))
-  else html+=grid(ids)
-  results.innerHTML=html+'<div class="lbHint">Preview · Sample editions</div>'
- }
- input.oninput=()=>{wmShelfQ=input.value;show()}
- root.onclick=e=>{
-  const b=e.target.closest('button');if(!b)return
-  const d=b.dataset
-  if(d.read!==undefined){navigate('#/library/'+d.read);wmReaderEntries.add(entry.key);return}
-  if(d.choice!==undefined){wmShelfFilter=d.choice;show();return}
-  if(d.kind!==undefined)wmShelfType=+d.kind
-  if(d.shelf!==undefined)wmShelfTab=+d.shelf
-  wmShelfQ=wmShelfFilter='';wmLibrary();scrollTo(0,0)
- }
- show()
+ shell.library.show(appRoot,{
+  books:wmData.library.wmBooks,people:wmData.community.cmPeople,
+  index:id===undefined?undefined:Number(id),entryKey:entry.key,normalize:norm,
+  open(index){navigate('#/library/'+index);return entry.key},
+  author:index=>navigate('#/community/profile-'+index),
+  shelf:()=>navigate('#/library'),
+  save:value=>vault.write('reading',value)
+ })
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 let csMode=0,csQ='',csData,csRun=null
 
@@ -551,6 +481,7 @@ function unavailable(route){
   page('Content unavailable','<button class="light" data-nav="'+route+'">Back</button>')
 }
 async function drawRoute() {
+  shell.library.clear()
   shell.community.clear()
   shell.news.clear()
   shell.explorer.clear()
@@ -1103,12 +1034,12 @@ async function loadUser(){
  applyCountry(vault.country())
  shell.news.reset(vault.read('news',[]))
  shell.community.reset(vault.read('community',{authors:[0,1],topics:[],likes:[],saved:[],comments:{},own:[]}))
- wmReading=vault.read('reading',{saved:[],pages:{},last:[]})
+ shell.library.reset(vault.read('reading',{saved:[],pages:{},last:[]}))
  csData=vault.read('courses',{})
  csRun=null
- wmShelfType=wmShelfTab=csMode=0
- csQ=wmShelfQ=wmShelfFilter=''
- wmReaderEntries.clear();csVisits.clear()
+ csMode=0
+ csQ=''
+ csVisits.clear()
  let savedPlaces
  if(cloud()&&me){
  admin=(await me.getIdTokenResult()).claims.admin===true

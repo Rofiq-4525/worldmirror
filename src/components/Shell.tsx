@@ -1,3 +1,4 @@
+import {createLibrary} from '../features/library/mount'
 import {createCommunity} from '../features/community/mount'
 import {createNews} from '../features/news/mount'
 import {createExplorer} from '../features/explorer/mount'
@@ -83,7 +84,7 @@ export function Shell({app, fail}: {app: PreparedApp, fail(error: unknown): void
   useEffect(() => {
     if (started.current) return
     started.current = true
-    app.start({community: createCommunity(), news: createNews(), explorer: createExplorer(), connect, setRoute, setDrawer,
+    app.start({library: createLibrary(), community: createCommunity(), news: createNews(), explorer: createExplorer(), connect, setRoute, setDrawer,
       setCountry: (code, name) => updateCountry({code, name})
     }).catch(fail)
   }, [app, fail])

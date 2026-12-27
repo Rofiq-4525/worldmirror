@@ -1,0 +1,17 @@
+.lbResults h2{font:600 17px/1.35 Arial,Hind;margin:18px 0 11px;color:#193b5c}
+.lbGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px clamp(10px,3.6vw,24px)}
+.lbTile{display:flex;align-items:start;flex-direction:column;text-align:left;color:#1d3249}
+.lbTile b{font:600 15px/1.3 Hind;margin-top:9px}
+.lbTile small,.lbResume small,.lbIntro small,.lbHint{font:12px/1.5 Arial,Hind;color:#61738a;display:block}
+.lbTile:hover :global(.lbArt){box-shadow:0 5px 11px #18273a42}
+.lbHint{margin:18px 0}
+.lbIntro,.lbResume{display:flex;gap:16px;align-items:center;margin:18px 0}
+.lbIntro :global(.lbArt){width:28%;max-width:126px}
+.lbIntro h1{font:700 25px/1.3 Hind;margin:5px 0}
+.lbIntro button{color:#356590;font:500 16px Hind}
+.lbResume{width:100%;padding:10px 15px;margin:8px 0;background:#eef3f6;border-radius:12px;color:#173653;text-align:left;font:600 17px Hind}
+.lbResume :global(.lbArt){width:40px}.lbResume>span+span{flex:1}
+.lbText{font:400 20px/1.85 Hind;color:#1f3449;border-top:1px solid #e0e5ea;padding:16px 0}
+.lbTurn{display:flex;justify-content:space-between}
+.lbTurn button{background:#e7eff7;padding:11px 15px;color:#153f6f;border-radius:9px;font:600 13px Arial}
+.lbTurn button:disabled{opacity:.4}

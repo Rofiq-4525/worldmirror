@@ -59,3 +59,7 @@ World News-এর ফিড, খবরের বিস্তারিত, দে
 ## Phase 2E · ২০২৬-১২-২৭
 
 Community, Profile, Post ও Article React এবং TypeScript-এ নেওয়া হয়েছে। tests/phase2e.cjs-এ প্রোফাইল ছবি, কভার, Follow, Like, Save, মন্তব্য, শেয়ার, নিবন্ধ, Back এবং অ্যাকাউন্ট পরিবর্তনের পরীক্ষা রয়েছে।
+
+## Phase 2F · ২০২৬-১২-২৭
+
+Library, E-books, Magazines ও Reader React এবং TypeScript-এ সরানো হয়েছে। tests/phase2f.cjs-এ বাংলা সার্চ, লেখক, ক্যাটাগরি, পুরোনো লিংক, পৃষ্ঠা পরিবর্তন, সেভ ও বই শেষ করার পরীক্ষা আছে।

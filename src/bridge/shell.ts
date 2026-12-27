@@ -7,6 +7,7 @@ export interface ShellActions {
 }
 
 export interface ShellBridge {
+  library: ReturnType<typeof import('../features/library/mount').createLibrary>
   community: ReturnType<typeof import('../features/community/mount').createCommunity>
   news: ReturnType<typeof import('../features/news/mount').createNews>
   explorer: ReturnType<typeof import('../features/explorer/mount').createExplorer>
