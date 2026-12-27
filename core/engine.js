@@ -377,127 +377,17 @@ function worldNews(id){
  })
 }
 
-let cm
-
-let cmType=0,cmTab=0,cmFilter=-1
-const cmViews=new Map(),cmProfileTabs=new Map()
 function community(id){
- const {cmPeople,cmTopics,cmSeed}=wmData.community
- const profile=/^profile-[0-3]$/.test(id)?Number(id.slice(-1)):null
- const root=document.createElement('main');root.className='wNews cm';appRoot.replaceChildren(root)
  document.title='Community — WorldMirror'
- const items=[...cm.own,...cmSeed],story=items.find(x=>x.id===id)
- const marks={like:'M12 21 3 12C-2 5 7 0 12 7 17 0 26 5 21 12Z',comment:'M4 4h16v13H9l-5 4Z',share:'M12 15V2m-5 5 5-5 5 5M6 10H3v11h18V10h-3',save:'M5 3h14v18l-7-5-7 5Z',write:'M4 20l5-1L21 7l-4-4L5 15Zm10-14 4 4'}
- function iconCM(k,on=false){return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="'+(on?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+marks[k]+'"/></svg>'}
- if(id!==undefined && profile===null && !story)return unavailable('community')
- const tab=(labels,active,key)=>labels.map((t,i)=>'<button data-'+key+'="'+i+'" aria-pressed="'+(i===active)+'">'+t+'</button>').join('')
- root.innerHTML=(story||profile!==null?'<button class="cmBack">← '+(cmViews.get(entry.key)==='profile'?'Profile':cmViews.get(entry.key)==='story'?'Back':'Community')+'</button>':'<div class="wnNav"><nav aria-label="Content" class="wnTone">'+tab(['Posts','Articles'],cmType,'type')+'</nav><nav class="wnTopics" aria-label="Community feed">'+tab(['Following','Explore','Topics','Saved'],cmTab,'tab')+'</nav></div><div class="cmCompose"><button data-author="3" aria-label="My profile">'+avatar(3)+'</button><button class="cmWrite" data-act="write">'+iconCM('write')+(cmType?'Write an article':'Write a post')+'</button></div>')+'<div class="cmFeed"></div><dialog class="wnSheet cmSheet"><div class="wnInner"><header><h2></h2><button class="wnClose" aria-label="Close">×</button></header><div class="cmPanel"></div></div></dialog><div role="status" class="cmMsg"></div>'
- const feed=root.querySelector('.cmFeed'),dialog=root.querySelector('dialog'),panel=root.querySelector('.cmPanel')
- function tell(msg){const el=root.querySelector('.cmMsg');el.textContent=msg;setTimeout(()=>el.textContent='',2400)}
- function save(){try{vault.write('community',cm)}catch{tell('Changes are temporary in this browser.')}}
- function toggle(k,v){cm[k]=cm[k].includes(v)?cm[k].filter(x=>x!==v):[...cm[k],v];save()}
- function avatar(a,cover=false){
-  const src=a===3&&cm.profile?.[cover?'cover':'photo']
-  const style=src?' style="background-image:url('+src+');background-size:cover;background-position:center"':''
-  return '<span class="'+(cover?'cmCover':'cmAvatar')+' a'+a+'"'+style+' role="img" aria-label="'+(cover?'Cover photo':'Profile photo')+'">'+(!src&&a===3&&!cover?'Y':'')+'</span>'
- }
- function profilePage(a){
-  const own=a===3, name=own?cm.profile?.name||'You':cmPeople[a][0], role=cmPeople[a][1]
-  const bio=own?cm.profile?.bio||'':cmPeople[a][2]
-  const interests=[[0,3,5],[1,4,5],[2,5,3],cm.profile?.interests||[]][a]
-  const posts=items.filter(x=>x.author===a&&!x.title), articles=items.filter(x=>x.author===a&&x.title)
-  const group=cmProfileTabs.get(entry.key)||0
-  const visible=group?articles:posts
-  document.title=name+' — WorldMirror'
-  feed.innerHTML='<section class="cmHero">'+avatar(a,true)+'<div class="cmInfo"><div class="cmIdentity">'+avatar(a)+(own?'<button class="cmFollow" data-act="edit">Edit profile</button>':follow(a))+'</div><h1>'+E(name)+(role?'<small>'+role+'</small>':'')+'</h1>'+(bio?'<p>'+E(bio)+'</p>':'')+(interests.length?'<h3>Interests</h3><div class="cmTags">'+interests.map(t=>'<button data-topic="'+t+'">'+cmTopics[t]+'</button>').join('')+'</div>':'')+'</div><nav aria-label="Profile content">'+tab(['Posts · '+posts.length,'Articles · '+articles.length],group,'group')+'</nav></section>'+(own?'<button class="cmWrite" data-act="write">'+iconCM('write')+(group?'Write an article':'Write a post')+'</button>':'')+(visible.map(card).join('')||'<div class="wnEmpty">No '+(group?'articles':'posts')+' yet.</div>')
- }
- function editProfile(){
-  const old=cm.profile||{}
-  modal('Edit profile','<form><label>Name<input name="name" maxlength="50" value="'+E(old.name||'')+'" placeholder="Your name"></label><label>Profile photo<input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label><label>Cover photo<input type="file" name="cover" accept="image/jpeg,image/png,image/webp"></label><label>Bio<textarea name="bio" rows="2" maxlength="240"></textarea></label><strong>Interests</strong><div class="cmChecks">'+cmTopics.map((t,i)=>'<label><input type="checkbox" name="interests" value="'+i+'" '+(old.interests?.includes(i)?'checked':'')+'>'+t+'</label>').join('')+'</div><small>Preview only · Saved in this browser</small><button class="cmPrimary">Save profile</button></form>')
-  panel.querySelector('textarea').value=old.bio||''
-  panel.querySelector('form').onsubmit=async e=>{
-   e.preventDefault()
-   const data=new FormData(e.target),next={...old,name:data.get('name').trim(),bio:data.get('bio').trim(),interests:data.getAll('interests').map(Number)}
-   const status=e.target.querySelector('small')
-   try{
-    for(const key of ['photo','cover']){
-     const f=data.get(key);if(!f?.size)continue
-     const img=await createImageBitmap(f),c=document.createElement('canvas'),scale=Math.min(1,(key==='photo'?512:1280)/Math.max(img.width,img.height))
-     c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale))
-     c.getContext('2d').drawImage(img,0,0,c.width,c.height);img.close();next[key]=c.toDataURL('image/jpeg',.85)
-    }
-    vault.write('community',{...cm,profile:next})
-    cm.profile=next;closeLayer();paint()
-   }catch{status.textContent='Could not save. Try a smaller photo or check browser storage.'}
-  }
- }
- function byline(a){
-  const [name,badge,,initial]=cmPeople[a]
-  return '<button class="cmAuthor" data-author="'+a+'">'+avatar(a)+'<span><b>'+E(a===3?cm.profile?.name||name:name)+'</b>'+(badge?'<small>'+badge+'</small>':'')+'</span></button>'
- }
- function follow(a){return a===3?'':'<button class="cmFollow" data-follow="'+a+'" aria-pressed="'+cm.authors.includes(a)+'">'+(cm.authors.includes(a)?'Following':'Follow')+'</button>'}
- function card(x){
-  const liked=cm.likes.includes(x.id),saved=cm.saved.includes(x.id),count=cm.comments[x.id]?.length||0
-  const body='<div lang="bn">'+(x.title?'<h2>'+E(x.title)+'</h2>':'')+'<p>'+E(x.title&&!story?x.body.split('\n')[0]:x.body)+'</p></div>'
-  return '<article class="cmCard" data-id="'+x.id+'"><header>'+(profile===null?byline(x.author)+follow(x.author):'')+'</header><button class="cmTag" data-topic="'+x.topic+'">'+cmTopics[x.topic]+'</button>'+(story?body:'<button class="cmRead" data-act="read">'+body+(x.title?'<span>Read article →</span>':'')+'</button>')+'<footer><button data-act="like" aria-pressed="'+liked+'">'+iconCM('like',liked)+(liked?'Liked':'Like')+'</button><button data-act="comment">'+iconCM('comment')+'Comment'+(count?' '+count:'')+'</button><button data-act="share">'+iconCM('share')+'Share</button><button data-act="save" aria-pressed="'+saved+'">'+iconCM('save',saved)+(saved?'Saved':'Save')+'</button></footer></article>'
- }
- function paint(){
-  if(profile!==null)return profilePage(profile)
-  if(story){feed.innerHTML=card(story);return}
-  const selected=items.filter(x=>!!x.title===!!cmType&&(cmTab===0?cm.authors.includes(x.author)||x.author===3:cmTab===3?cm.saved.includes(x.id):cmTab===2&&cmFilter!==-1?cmFilter===x.topic:true))
-  if(cmTab===2&&cmFilter===-1)selected.sort((a,b)=>Number(cm.topics.includes(b.topic))-Number(cm.topics.includes(a.topic)))
-  const topics=cmTab!==2?'':'<div class="cmTags"><button data-topic="-1" aria-pressed="'+(cmFilter===-1)+'">All</button>'+tab(cmTopics,cmFilter,'topic')+'</div>'+(cmFilter<0?'':'<button class="cmTopicFollow" data-act="topicFollow">'+(cm.topics.includes(cmFilter)?'Unfollow ':'Follow ')+cmTopics[cmFilter]+'</button>')
-  feed.innerHTML=topics+(selected.map(card).join('')||'<div class="wnEmpty">'+(cmTab===3?'Nothing saved here yet.':cmTab===0?'Follow an author to see their writing here.':'No entries for this topic yet.')+'<br><button data-tab="1">Explore</button></div>')
- }
- function modal(name,html){dialog.querySelector('h2').textContent=name;panel.innerHTML=html;showDialog(dialog)}
- function refresh(){community();window.scrollTo(0,0)}
- function comments(x){
-  modal('Comments','<div class="cmReplies"></div><form><textarea aria-label="Comment" required maxlength="1600" placeholder="Write a comment"></textarea><button class="cmPrimary">Comment</button></form>')
-  function replies(){panel.querySelector('.cmReplies').innerHTML=(cm.comments[x.id]||[]).map(t=>'<p><b>You</b><br>'+E(t)+'</p>').join('')||'<p>No comments yet.</p>'}
-  replies();panel.querySelector('form').onsubmit=e=>{e.preventDefault();const field=panel.querySelector('textarea');if(!field.value.trim())return;(cm.comments[x.id]??=[]).push(field.value.trim());field.value='';save();replies();paint();field.focus()}
- }
- function write(){
-  const writingType=profile===3?(cmProfileTabs.get(entry.key)||0):cmType
-  modal(writingType?'Write an article':'Write a post','<form><select aria-label="Topic" name="topic">'+cmTopics.map((t,i)=>'<option value="'+i+'">'+t+'</option>').join('')+'</select>'+(writingType?'<input name="title" required maxlength="160" placeholder="Article title" aria-label="Title">':'')+'<textarea name="body" required rows="6" placeholder="Share your thoughts…" aria-label="Content"></textarea><small>Preview only · Saved in this browser</small><button class="cmPrimary">Add to preview</button></form>')
-  panel.querySelector('form').onsubmit=e=>{e.preventDefault();const data=new FormData(e.target),body=data.get('body').trim(),title=(data.get('title')||'').trim();if(!body||(writingType&&!title))return
-   const x={id:crypto.randomUUID(),title,body,topic:Number(data.get('topic')),author:3};cm.own.unshift(x);save();closeLayer();if(profile===3)community(id);else{cmTab=0;refresh()}}
- }
- root.onclick=async e=>{
-  const b=e.target.closest('button');if(e.target===dialog||b?.classList.contains('wnClose')){closeLayer();return}
-  if(!b)return
-  const d=b.dataset,x=items.find(i=>i.id===b.closest('article')?.dataset.id)
-  if(b.classList.contains('cmBack')){if(cmViews.has(entry.key))history.back();else navigate('#/community');return}
-  if(d.type!==undefined){cmType=+d.type;refresh();return}
-  if(d.tab!==undefined){cmTab=+d.tab;cmFilter=-1;refresh();return}
-  if(d.topic!==undefined){cmTab=2;cmFilter=+d.topic;if(story||profile!==null)navigate('#/community');else refresh();return}
-  if(d.follow!==undefined){toggle('authors',+d.follow);b.setAttribute('aria-pressed',String(cm.authors.includes(+d.follow)));b.textContent=cm.authors.includes(+d.follow)?'Following':'Follow';paint();return}
-  if(d.group!==undefined){cmProfileTabs.set(entry.key,+d.group);paint();return}
-  if(d.act==='edit')return editProfile()
-  if(d.author!==undefined){
-   navigate('#/community/profile-'+d.author);cmViews.set(entry.key,story?'story':'feed');return
-  }
-  if(d.act==='write')return write()
-  if(d.act==='topicFollow'){toggle('topics',cmFilter);paint();return}
-  if(d.act==='read'||d.open){if(d.open===story?.id&&story){closeLayer();return}navigate('#/community/' + (d.open||x.id));cmViews.set(entry.key,profile!==null?'profile':'feed');return}
-  if(d.act==='comment')return comments(x)
-  if(d.act==='save'||d.act==='like'){toggle(d.act==='like'?'likes':'saved',x.id);paint();return}
-  if(d.act==='share'){
-   const text=cmPeople[x.author][0]+' · WorldMirror\n'+(x.title?x.title+'\n':'')+x.body
-   try{await navigator.clipboard.writeText(text);tell('Copied for sharing')}catch{modal('Share','<textarea rows="6" readonly aria-label="Text to copy">'+E(text).replaceAll('<br>','\n')+'</textarea>');panel.querySelector('textarea').select()}
-  }
- }
- paint()
+ const shown=shell.community.show(appRoot,{
+  ...wmData.community,id,entryKey:entry.key,showDialog,
+  close:()=>closeLayer(),
+  open(alias){navigate('#/community/'+alias);return entry.key},
+  feed:()=>navigate('#/community'),
+  save:value=>vault.write('community',value)
+ })
+ if(!shown)return unavailable('community')
 }
-
-
-
-
-
-
-
-
-
-
 
 let wmShelfType=0,wmShelfTab=0,wmShelfFilter='',wmShelfQ='',wmReading
 
@@ -661,6 +551,7 @@ function unavailable(route){
   page('Content unavailable','<button class="light" data-nav="'+route+'">Back</button>')
 }
 async function drawRoute() {
+  shell.community.clear()
   shell.news.clear()
   shell.explorer.clear()
   const {route,id:alias}=parseHash()
@@ -1211,14 +1102,13 @@ async function loadUser(){
  vault.use(me?(cloud()?'auth':'demo'):'guest',me?.uid)
  applyCountry(vault.country())
  shell.news.reset(vault.read('news',[]))
- cm=vault.read('community',{authors:[0,1],topics:[],likes:[],saved:[],comments:{},own:[]})
+ shell.community.reset(vault.read('community',{authors:[0,1],topics:[],likes:[],saved:[],comments:{},own:[]}))
  wmReading=vault.read('reading',{saved:[],pages:{},last:[]})
  csData=vault.read('courses',{})
  csRun=null
- cmType=cmTab=wmShelfType=wmShelfTab=csMode=0
+ wmShelfType=wmShelfTab=csMode=0
  csQ=wmShelfQ=wmShelfFilter=''
- cmFilter=-1
- cmProfileTabs.clear();cmViews.clear();wmReaderEntries.clear();csVisits.clear()
+ wmReaderEntries.clear();csVisits.clear()
  let savedPlaces
  if(cloud()&&me){
  admin=(await me.getIdTokenResult()).claims.admin===true

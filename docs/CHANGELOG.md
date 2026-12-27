@@ -55,3 +55,7 @@ Home, Atlas, এলাকার পেজ, স্থান বাছাই ও �
 ## Phase 2D · ২০২৬-১২-২৭
 
 World News-এর ফিড, খবরের বিস্তারিত, দেশ ও বিষয় নির্বাচন, Follow এবং Quick Updates এখন src/features/news-এ। tests/phase2d.cjs-এ ফিল্টার, Back, স্থায়ী লিংক ও রিলোড পরীক্ষা যুক্ত হয়েছে।
+
+## Phase 2E · ২০২৬-১২-২৭
+
+Community, Profile, Post ও Article React এবং TypeScript-এ নেওয়া হয়েছে। tests/phase2e.cjs-এ প্রোফাইল ছবি, কভার, Follow, Like, Save, মন্তব্য, শেয়ার, নিবন্ধ, Back এবং অ্যাকাউন্ট পরিবর্তনের পরীক্ষা রয়েছে।

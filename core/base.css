@@ -593,20 +593,6 @@ html:not([data-places=bn]) #myPlace .continents .placeCard b{font:500 clamp(12px
 .cm .a1{--row:50%}.cm .a2{--row:100%}
 .cmAvatar.a3{display:grid;background:#e5edf5;color:#31567d;font:600 16px Arial}
 .cmCover.a3{background:linear-gradient(125deg,#203c5d,#6899b0 65%,#adc8ca)}
-.cmHero{background:white;border:1px solid #e4e8ed;border-radius:14px;margin:10px 0 13px;overflow:hidden}
-.cmInfo{padding:0 16px 11px}
-.cmIdentity{display:flex;justify-content:space-between;align-items:flex-end;margin-top:-49px;position:relative}
-.cmIdentity .cmAvatar{width:96px;height:96px;border:4px solid white;box-shadow:0 1px 4px #13264320;font-size:32px}
-.cmIdentity .cmFollow{padding:10px 19px;margin-bottom:4px;font-size:13px}
-.cmInfo h1{font:700 24px/1.4 Hind,Arial;margin:10px 0 3px;overflow-wrap:anywhere;color:#172f4d}
-.cmInfo h1 small{display:inline-block;font:600 11px Arial;color:#225578;padding:4px 8px;background:#eaf2f9;border-radius:7px;margin-left:10px;vertical-align:middle}
-.cmInfo p{font:400 16px/1.55 Hind,Arial;color:#42566c;margin:0;overflow-wrap:anywhere}
-.cmInfo h3{font:600 13px Arial;margin:12px 0 7px}
-.cmInfo .cmTags{padding:0}
-.cmInfo .cmTags button{border:0;background:#f1f5f7;padding:7px 10px}
-.cmHero nav{border-top:1px solid #e8edf2;display:flex}
-.cmHero nav button{flex:1;border-bottom:2px solid transparent;padding:13px 0;color:#697c90;font:600 13px Arial}
-.cmHero nav [aria-pressed=true]{border-color:#245382;color:#164270}
 .cmHero~.cmCard .cmTag{margin-top:0}
 .cmChecks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .cmChecks label{display:flex;gap:6px;align-items:center}
