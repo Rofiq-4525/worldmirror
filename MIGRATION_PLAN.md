@@ -29,10 +29,10 @@ Softorik · ২৭ ডিসেম্বর ২০২৬ · পরিকল্�
 
 ## ২ · আলাদা Next.js ভিত্তি
 
-- [ ] মূল demo চালু রেখে আলাদা কাজের কপিতে Next.js, React, TypeScript strict, CSS Modules এবং test scripts তৈরি করো। runtime ও package manager সংস্করণ এবং lockfile রাখো।
+- [x] মূল demo চালু রেখে আলাদা কাজের কপিতে Next.js, React, TypeScript strict, CSS Modules এবং test scripts তৈরি করো। runtime ও package manager সংস্করণ এবং lockfile রাখো।
 - [ ] development, staging, production-এর config আলাদা করো। উদাহরণ ফাইলে শুধু variable-এর নাম রাখো। Preview যেন বাস্তব ডেটাবেসে লিখতে না পারে তা পরীক্ষা করো।
-- [ ] পুরোনো ফন্ট ও লাইসেন্স, রং, দূরত্ব, হেডার, ট্যাববার ও responsive layout হুবহু মিলিয়ে নাও। প্রথমে কৃত্রিম বা বিদ্যমান read-only JSON ব্যবহার করো।
-- [ ] মূল লিংকে globe খুলবে। বর্তমান #/world-news, #/community, #/study সহ প্রকৃত hash route তালিকা তৈরি করো। পরীক্ষিত mapping দিয়ে পুরোনো লিংক, Back ও Reload সচল রাখো।
+- [x] পুরোনো ফন্ট ও লাইসেন্স, রং, দূরত্ব, হেডার, ট্যাববার ও responsive layout হুবহু মিলিয়ে নাও। প্রথমে কৃত্রিম বা বিদ্যমান read-only JSON ব্যবহার করো।
+- [x] মূল লিংকে globe খুলবে। বর্তমান #/world-news, #/community, #/study সহ প্রকৃত hash route তালিকা তৈরি করো। পরীক্ষিত mapping দিয়ে পুরোনো লিংক, Back ও Reload সচল রাখো।
 
 **শর্ত** — build সফল ও দুই মাপের visual comparison অনুমোদিত। নতুন অংশ ব্যর্থ হলে সংরক্ষিত demo-তে ফেরা যায়।
 
@@ -108,3 +108,7 @@ Softorik · ২৭ ডিসেম্বর ২০২৬ · পরিকল্�
 - [x] synthetic dry run, duplicate, অজানা মালিক, invalid reference, partial resume ও rollback পরীক্ষা।
 - [x] দুই মাপে ছবি ও font লোডের পর screenshot তুলনা। পর্যবেক্ষণ docs/PHASE_1B.md-এ।
 - [ ] বাস্তব ডেটা import ও server ownership যাচাই আলাদা অনুমোদনসাপেক্ষ। ধাপ ২ শুরু হয়নি।
+
+## Phase 2A · ২৭ ডিসেম্বর ২০২৬
+
+মূল commit fccbe31। Next.js static export, strict TypeScript, CSS Modules ও পরীক্ষার ব্যবস্থা চালু। README.md-তে legacy route তালিকা আছে। স্থানীয় ছবিতে Chromium-এ পাঁচ ট্যাবের ৩৯০×৮৫০ ও ১৩৬৬×৮৫০ স্ক্রিনশট মিলে গেছে। ব্রাউজারের দুই suite পাস করেছে। সরাসরি Cloudinary পরীক্ষায় নেটওয়ার্ক ব্যর্থতা ছিল। বাস্তব ফোন, অনলাইন মিডিয়া ও মালিকের visual approval বাকি। পরিবেশের নাম ও configuration guard আছে। পরবর্তী ধাপে আলাদা database ও server-side authorization প্রয়োজন।

@@ -48,3 +48,8 @@
 - নতুন ফিচারে test এবং bug fix-এ regression test দাও। সাধারণ কোডে পরিবর্তন হলে পাঁচটি ট্যাব, সরাসরি লিংক, Back, Reload, মোবাইল ও ডেস্কটপ যাচাই করো। ব্যক্তিগত তথ্যের ক্ষেত্রে দ্বিতীয় account দিয়ে নিষিদ্ধ প্রবেশের পরীক্ষাও করো।
 - প্রাসঙ্গিক lint, typecheck, unit, integration, Playwright এবং production build চালাও। কোনো script না থাকলে বা পরীক্ষা আটকে গেলে ফলাফলে তা স্পষ্ট করো। ব্যর্থ পরীক্ষা ঢাকতে assertion দুর্বল বা baseline পুনর্লিখন কোরো না।
 - শেষে সংশোধিত ফাইল, ব্যবহারকারীর দৃশ্যমান পরিবর্তন, চালানো পরীক্ষা ও ফল, বাকি ঝুঁকি এবং প্রয়োজনে আগের অবস্থায় ফেরার উপায় সংক্ষেপে বাংলায় দাও।
+
+## Phase 2A থেকে
+
+- এই ব্রাঞ্চে README.md অনুযায়ী npm ci, npm run dev, npm run typecheck, npm run build, npm test ব্যবহার করো। Live Server ও index.html শুধু legacy/vanilla সংস্করণের জন্য।
+- app.js-এর কাজ src/bridge/bootstrap.ts-এ স্থানান্তরিত। React host-এর ভেতরে পুরোনো engine-এর DOM সীমানা বজায় রাখো। public/core ও public/data তৈরি হয় স্বয়ংক্রিয়ভাবে।

@@ -1,0 +1,25 @@
+{
+  "name": "worldmirror",
+  "private": true,
+  "engines": {
+    "node": ">=22.14"
+  },
+  "scripts": {
+    "dev": "node scripts/assets.mjs && next dev --webpack",
+    "build": "node scripts/assets.mjs && next build --webpack",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "node --test tests/foundation.test.mjs && node tests/phase1a.cjs && node tests/phase1b.cjs"
+  },
+  "dependencies": {
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "typescript": "5.9.3"
+  },
+  "type": "module"
+}

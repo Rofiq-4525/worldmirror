@@ -1,33 +1,41 @@
-import {bindCatalog} from './core/identity.js'
+type Dataset = Record<string, unknown>
+type DataReader = (name: string) => Promise<Dataset>
+type Engine = {start: (data: Dataset, read: DataReader) => Promise<void>}
+type Identity = {bindCatalog: (data: Dataset) => Promise<Dataset>}
+// Both modules must share the same browser-native registry instance.
+const identity = (): Promise<Identity> => import(/* webpackIgnore: true */ '/core/identity.js')
+const engine = (): Promise<Engine> => import(/* webpackIgnore: true */ '/core/engine.js')
 
-const arrays = {
+const arrays: Record<string,string[]> = {
   countries: ["atlas", "shapes"],
   regions: ["RAW_DIVISIONS", "RAW_DISTRICTS", "RAW_UPAZILAS", "RAW_UNIONS", "RAW_VILLAGES", "westBengal"],
   community: ["cmPeople", "cmTopics", "cmSeed"],
   courses: ["wmCourses"], library: ["wmBooks"], news: ["wmStories"]
 };
-const objects = {
+const objects: Record<string,string[]> = {
   countries: ["countryFlags", "landStories", "civicData", "countryFacts", "moneyBook"],
   regions: ["places"]
 };
 
 // The current views address these rows by fixed numeric indices.
-const indexedRows = {
+const indexedRows: Record<string,[string,number,number]> = {
   news: ["wmStories", 9, 4], library: ["wmBooks", 9, 6],
   courses: ["wmCourses", 5, 5], community: ["cmPeople", 4, 4],
   countries: ["atlas", 2, 0]
 };
 
-async function readData(name) {
+async function readData(name: string): Promise<Dataset> {
   const path = "./data/" + name + ".json";
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 20000);
   try {
     const response = await fetch(path, {signal: controller.signal, cache: "no-cache"});
     if (!response.ok) throw Error("HTTP " + response.status);
-    const data = await response.json();
+    const value: unknown = await response.json()
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error('Invalid dataset')
+    const data = value as Dataset;
     for (const key of arrays[name] || []) {
-      if (!Array.isArray(data?.[key]) || !data[key].length) throw Error("Invalid " + key);
+      const list = data[key]; if (!Array.isArray(list) || !list.length) throw Error("Invalid " + key);
     }
     for (const key of objects[name] || []) {
       if (!data?.[key] || typeof data[key] !== "object" || Array.isArray(data[key]))
@@ -36,7 +44,7 @@ async function readData(name) {
     if (indexedRows[name]) {
       const [key, count, width] = indexedRows[name];
       const rows = data[key];
-      if ((name === "countries" && rows.length < count) || rows.some(row => width
+      if (!Array.isArray(rows) || (name === "countries" && rows.length < count) || rows.some(row => width
         ? !Array.isArray(row) || row.length < width
         : !row || typeof row !== "object" || Array.isArray(row))) {
         throw Error("Incomplete " + key);
@@ -48,33 +56,34 @@ async function readData(name) {
       }
     }
     if (name === "maps" && (!data?.gzip || typeof data.gzip !== "string")) throw Error("Invalid gzip");
-    return await bindCatalog(data);
+    return await (await identity()).bindCatalog(data);
   } catch (cause) {
-    throw Error(path + ": " + cause.message, {cause});
+    throw Error(path + ": " + (cause instanceof Error ? cause.message : String(cause)), {cause});
   } finally {
     clearTimeout(timer);
   }
 }
 
-async function main() {
+export async function mountWorldMirror(host: HTMLElement, signal: AbortSignal) {
   if (!location.hash) history.replaceState(null, "", "#/");
   const names = ["media", "countries", "regions", "news",
     "community", "library", "courses"];
   const [{start}, entries] = await Promise.all([
-    import("./core/engine.js"),
+    engine(),
     Promise.all(names.map(async name => {
       try {
-        return [name, await readData(name)];
+        return [name, await readData(name)] as const;
       } catch (error) {
         if (["media", "countries", "regions"].includes(name)) throw error;
         console.error(error);
-        return [name, null];
+        return [name, null] as const;
       }
     }))
   ]);
+  if (signal.aborted) return;
   const data = Object.fromEntries(entries);
-  const media = data.media;
-  function resolveMedia(key) {
+  const media = data.media as Record<string,string>;
+  function resolveMedia(key: string) {
     if (!Object.hasOwn(media, key) || !media[key]) throw Error("Missing media.json key " + key);
     return media[key];
   }
@@ -121,23 +130,11 @@ async function main() {
 <nav class="bottom-tabbar" id="bottomTabbar" aria-label="Main navigation"><button class="tab-item" aria-label="World News" data-route="world-news" data-nav="world-news"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20h14a2 2 0 0 0 2-2V5H6v13a2 2 0 0 1-4 0V9h4M10 9h7m-7 4h7m-7 4h4"/></svg>World News</button><button class="tab-item" aria-label="Community" data-route="community" data-nav="community"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M3 20a8 6 0 0 1 16 0M18 5q5 3 0 6m1 3q3 1 3 5"/></svg>Community</button><button class="tab-item" aria-label="Home" data-route="home" data-nav=""><img src="{{logo}}" alt=""></button><button class="tab-item" aria-label="Library" data-route="library" data-nav="library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h4v16H3zM10 4v16m3-15 4-1 4 15-4 1z"/></svg>Library</button><button class="tab-item" aria-label="Courses" data-route="study" data-nav="study"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5zM6 11v6q6 5 12 0v-6m4-2v8"/></svg>Courses</button></nav>
 
 <div id="modalRoot"></div>`;
-  template.content.querySelector('[data-route="home"] img').src = media.logo;
-  document.getElementById("loading").replaceWith(template.content);
+  template.content.querySelector<HTMLImageElement>('[data-route="home"] img')!.src = media.logo;
+  host.replaceChildren(template.content);
   for (const id of ["jlUp","app","bottomTabbar","modalRoot","countryPicker"]) {
     if (!document.getElementById(id)) throw Error("Missing element: " + id);
   }
   await start(data, readData);
 }
 
-main().catch(error => {
-  console.error(error);
-  const el = document.getElementById("loading") || document.getElementById("app");
-  if (el) {
-    const retry = document.createElement("button");
-    retry.className = "light";
-    retry.textContent = "Retry";
-    retry.onclick = () => location.reload();
-    el.textContent = "Could not load WorldMirror. ";
-    el.append(retry);
-  }
-});

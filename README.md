@@ -1,0 +1,40 @@
+# WorldMirror · Phase 2A
+
+এই কপিতে Next.js App Router, React ও TypeScript strict দিয়ে অ্যাপ চালু হয়। পাঁচটি ট্যাব, গ্লোব, ফর্ম ও ডেটা সংরক্ষণ এখনো Phase 1B-এর engine চালায়। এই সংস্করণ ডেমো পরীক্ষার জন্য।
+
+## VS Code
+
+এই ফোল্ডারটি খুলে টার্মিনালে চালাও। পরীক্ষিত পরিবেশ Node 24.24.0 এবং npm 11.21.3।
+
+```sh
+npm ci
+npm run dev
+```
+
+ব্রাউজারে http://localhost:3000 খুলবে। Live Server দিয়ে এই সংস্করণ চলবে না। ওয়েবসাইটের ঠিকানা বা পোর্ট বদলালে আগের browser storage স্বয়ংক্রিয়ভাবে আসবে না। পুরোনো প্রোফাইল মুছবে না।
+
+## যাচাই
+
+```sh
+npm run typecheck
+npm run build
+npm test
+```
+
+Windows-এ পরীক্ষাগুলো ডিফল্টভাবে Microsoft Edge ব্যবহার করে। অন্য অবস্থানের জন্য EDGE_PATH-এ Chromium বা Edge-এর executable path দাও। WM_MEDIA_DIR অনির্ধারিত থাকলে আসল Cloudinary URL ব্যবহার হয়। অফলাইনে পরীক্ষার জন্য ওই ভেরিয়েবলে URL-এর শেষ অংশ অনুযায়ী নাম দেওয়া স্থানীয় ছবির ফোল্ডার দেওয়া যায়।
+
+## কাঠামো
+
+- src/app পেজ, metadata, loading ও retry দেখায়। CSS Modules নতুন অংশের স্টাইল রাখে।
+- src/bridge/bootstrap.ts ডেটা যাচাই করে এবং খালি host-এর ভেতরে পুরোনো UI চালায়। একই DOM-এ React ও engine দিয়ে একসঙ্গে render কোরো না। পরবর্তী ধাপে সংশ্লিষ্ট engine কোড সরিয়ে একটি করে ফিচার React-এ নাও।
+- core/base.css, fonts, registry এবং data ফাইলগুলোর উৎস আগের পথেই আছে। public/core এবং public/data build-এর সময় কপি হয়। সেখানে সরাসরি সম্পাদনা কোরো না।
+- vercel.json স্থির export-এর জন্য out ব্যবহার করে। API ও Supabase চালুর আগে static export সরিয়ে Next.js server runtime ও পরিবেশভিত্তিক প্রবেশাধিকার যাচাই করতে হবে।
+- VERCEL_ENV থাকলে সেটিই প্রাধান্য পায়। স্থানীয় WM_STAGE মান development, preview বা production। তিনটিতেই ব্যক্তিগত তথ্য কেবল স্থানীয় ডেমো স্টোরেজে থাকে। ডেটাবেস সংযোগ চালু হয়নি।
+
+## পুরোনো লিংক
+
+মূল / থেকে #/ খোলে। #/world-news, #/community, #/library, #/study এবং #/quiz আগের numeric ও স্থায়ী পরিচয় ব্যবহার করে। #/atlas, #/region, #/west, #/district, #/account, #/book, #/write, #/search ও #/admin পুরোনো router-এ থাকে। #/book ব্যক্তিগত Notebook।
+
+## ফিরে যাওয়া
+
+legacy/vanilla ব্রাঞ্চের fccbe31 একটি পৃথক ফোল্ডারে চালাও। পুরোনো ফোল্ডারের ওপর এই কপি মিশিয়ে দিও না। GitHub-এ main প্রকাশের আগে অনুমোদন প্রয়োজন।

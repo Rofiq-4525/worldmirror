@@ -39,3 +39,7 @@
 - core/migration.js-এ explicit export review, dry run, staged import, duplicate, resume ও rollback। কোনো বাস্তব import হয়নি।
 - tests/browser.cjs-এ অভিন্ন browser helper ও font/image readiness। tests/phase1a.cjs অভিযোজিত, tests/phase1b.cjs যোগ। দুই স্যুট আলাদা চূড়ান্ত run-এ PASS।
 - docs/PHASE_1B.md ও MIGRATION_PLAN.md-এ ফলাফল, সীমা ও rollback। Next.js, cloud, Git ও মূল dataset অপরিবর্তিত।
+
+## Phase 2A · ২০২৬-১২-২৭
+
+Next.js App Router ও TypeScript-এ startup স্থানান্তর। engine ও আটটি JSON অপরিবর্তিত। legacy/vanilla-তে আগের entry point সংরক্ষিত। এখন production export-এর ওপর regression tests চলে।

@@ -37,3 +37,10 @@ desktop.ini
 /backups/
 /WorldMirror-Backups/
 /.wm-test-*/
+
+.next/
+out/
+public/core/
+public/data/
+*.tsbuildinfo
+next-env.d.ts

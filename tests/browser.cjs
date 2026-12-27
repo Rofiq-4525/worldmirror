@@ -7,10 +7,12 @@ const os = require('node:os')
 const http = require('node:http')
 const {spawn} = require('node:child_process')
 module.exports = function suite(label,test){
+const dist = path.resolve('out')
+assert(fs.existsSync(path.join(dist,'index.html')), 'Run npm run build before testing')
 const fixtures=new Map()
 const assets=new Map()
 function asset(file){
-  if(!assets.has(file))assets.set(file,fs.readFileSync(file))
+  if(!assets.has(file))assets.set(file,fs.readFileSync(path.join(dist,file)))
   return assets.get(file)
 }
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'WorldMirror-'+label+'-'))
@@ -22,7 +24,7 @@ let edge, socket, seq=0, expectedError='', requests=0, releaseNews
 console.log('Evidence:', out)
 const server = http.createServer((req,res)=>{
   const file=req.url==='/'?'index.html':req.url.slice(1)
-  if(!/^(index\.html|app\.js|style\.css|core\/((engine|storage|identity|registry)\.js|base\.css|fonts\/[\w.]+)|data\/\w+\.json)$/.test(file)||(!assets.has(file)&&!fs.existsSync(file))){
+  if(file.includes('..')||!/^(index\.html|_next\/static\/[\w./-]+|core\/((engine|storage|identity|registry)\.js|base\.css|fonts\/[\w.]+)|data\/\w+\.json)$/.test(file)||(!assets.has(file)&&!fs.existsSync(path.join(dist,file)))){
     res.writeHead(404);res.end();return
   }
   const type={html:'text/html',js:'text/javascript',css:'text/css',json:'application/json'}
@@ -30,7 +32,7 @@ const server = http.createServer((req,res)=>{
   res.setHeader('Cache-Control','no-store')
   if(failures.has(file)){res.writeHead(503);res.end();return}
   if(file==='data/news.json' && releaseNews===null){
-    releaseNews=()=>res.end(fs.readFileSync(file));return
+    releaseNews=()=>res.end(fs.readFileSync(path.join(dist,file)));return
   }
   res.end(fixtures.get(file)??asset(file))
 })
@@ -85,9 +87,17 @@ async function run(){
   const pages=await (await fetch('http://127.0.0.1:'+port+'/json')).json()
   socket=new WebSocket(pages.find(p=>p.type==='page').webSocketDebuggerUrl)
   await new Promise((resolve,reject)=>{socket.onopen=resolve;socket.onerror=reject})
-  socket.onmessage=msg=>{
+  socket.onmessage=async msg=>{
     const {id,result,error,method,params:p}=JSON.parse(msg.data)
     if(id){const call=pending.get(id);pending.delete(id);if(error)call.reject(Error(error.message));else call.resolve(result);return}
+    if(method==='Fetch.requestPaused'){
+      const filename=path.basename(new URL(p.request.url).pathname)
+      const mime={'.jpg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.png':'image/png'}[path.extname(filename)]
+      assert(mime && /^[a-zA-Z0-9_-]+[.][a-z0-9]+$/.test(filename),filename)
+      const body=assetOffline(filename)
+      await send('Fetch.fulfillRequest',{requestId:p.requestId,responseCode:200,body,
+        responseHeaders:[{name:'Content-Type',value:mime},{name:'Access-Control-Allow-Origin',value:'*'}]})
+    }
     if(method==='Network.requestWillBeSent' && !['GET','HEAD'].includes(p.request.method))requests++
     if(method==='Network.responseReceived'){
       const url=new URL(p.response.url),code=p.response.status,key=url.hostname+' '+code
@@ -101,6 +111,13 @@ async function run(){
     }
   }
   for(const domain of ['Page','Network','Runtime'])await send(domain+'.enable')
+  function assetOffline(filename){
+    return fs.readFileSync(path.join(process.env.WM_MEDIA_DIR,filename)).toString('base64')
+  }
+  if(process.env.WM_MEDIA_DIR){
+    console.log('Using local media fixtures')
+    await send('Fetch.enable',{patterns:[{urlPattern:'https://res.cloudinary.com/*'}]})
+  }
   const open=async route=>{
     await send('Page.navigate',{url:'about:blank'})
     await wait(200)
