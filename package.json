@@ -8,7 +8,7 @@
     "dev": "node scripts/assets.mjs && next dev --webpack",
     "build": "node scripts/assets.mjs && next build --webpack",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "node --test tests/foundation.test.mjs && node tests/phase1a.cjs && node tests/phase1b.cjs && node tests/phase2b.cjs && node tests/phase2c.cjs && node tests/phase2d.cjs && node tests/phase2e.cjs && node tests/phase2f.cjs && node tests/phase2g.cjs && node tests/phase2h.cjs && node tests/phase2i.cjs"
+    "test": "node --test tests/foundation.test.mjs && node tests/phase1a.cjs && node tests/phase1b.cjs && node tests/phase2b.cjs && node tests/phase2c.cjs && node tests/phase2d.cjs && node tests/phase2e.cjs && node tests/phase2f.cjs && node tests/phase2g.cjs && node tests/phase2h.cjs && node tests/phase2i.cjs && node tests/batch1.cjs"
   },
   "dependencies": {
     "next": "16.5.3",

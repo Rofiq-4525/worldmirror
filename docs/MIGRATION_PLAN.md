@@ -152,3 +152,11 @@ npm run typecheck, npm run build ও npm test দিয়ে যাচাই ক�
 src/features/account/ ফর্ম ও প্রোফাইল দেখায়। core/engine.js রাউট, ডেমো লগইন, সেশন ও অঞ্চল সংরক্ষণ পরিচালনা করে। অ্যাকাউন্টের পুরোনো স্টোরেজ কী ও রেকর্ডের ধরন একই আছে। সার্ভারভিত্তিক পরিচয় যাচাই ও অন্য ডিভাইসে সিঙ্ক ভবিষ্যৎ কাজ।
 
 npm run typecheck, npm run build ও npm test দিয়ে যাচাই করো। প্রয়োজনে develop-এ Phase 2I কমিট revert করে Preview পরীক্ষা করো। ডেমো ডেটা মুছতে হবে না।
+
+## Batch 1 · ২০২৬-১২-২৮
+
+Phase 2I-এর পর অবশিষ্ট পেজ ও ফর্ম React-এ নেওয়া হয়েছে। src/features/search/mount.tsx পেজের সীমানা নিয়ন্ত্রণ করে। src/features/explorer/Details.tsx দেশের তথ্য, গ্যালারি ও ছবি দেখায়। src/features/admin/ আগে থেকে থাকা ডেমো API ব্যবহার করে।
+
+core/engine.js-এ এখনও হ্যাশ রাউটার, সেশন, ডেটা ও ডায়ালগের ইতিহাস আছে। core/explorer/globe.js ক্যানভাস ও মানচিত্রের অ্যানিমেশন চালায়। সব JavaScript TypeScript-এ রূপান্তর এই ধাপের অংশ নয়। ডেমো অ্যাডমিন বা স্থানীয় পরিচয়কে সার্ভারের প্রবেশাধিকার হিসেবে ব্যবহার করা যাবে না।
+
+npm run typecheck, npm run build এবং npm test চালাও। tests/batch1.cjs দিয়ে সার্চ, Back, ডায়ালগ, এলাকার সম্পাদনা ও যোগাযোগ পরীক্ষা করো। কোনো বাস্তব ডেটা ব্যবহার কোরো না। প্রয়োজনে develop-এ Batch 1 কমিট revert করে Preview পরীক্ষা করো। আগের কোড f4e6c9c। ব্রাউজারের তথ্য মুছতে হবে না।

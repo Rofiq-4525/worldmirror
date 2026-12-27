@@ -1,3 +1,4 @@
+import {Contacts,type Directory} from './Contacts'
 import {Globe} from './Globe'
 import {Fragment} from "react"
 import {Button} from '../../components/Controls'
@@ -8,7 +9,7 @@ type Link = {path: string, label: string}
 export type View =
   | {kind: 'home'}
   | {kind: 'atlas', trail: Link[], title: string, diary?: string, notice?: string}
-  | {kind: 'region', trail: Link[], title: string, level: string, tag: string,
+  | {kind: 'region', directory:Directory, trail: Link[], title: string, level: string, tag: string,
      id: string, blog?: string, gallery?: string[], spots?: {name: string, description?: string}[],
      features?: string[]}
   | {kind: 'status', title: string, text: string, error: boolean}
@@ -56,8 +57,7 @@ function Region({view}: {view: Extract<View, {kind: 'status'|'region'}>}) {
             <h4>{spot.name}</h4>{spot.description && <p>{spot.description}</p>}</div>)}</div></section>}
         {!!view.features?.length && <section><h2 className="section-title"><span className="bar" />Features</h2>
           <ul className="feature-list" id="featureList">{view.features.map((text,i) => <li key={i}>{text}</li>)}</ul></section>}
-        <section id="localContacts"><h2 className="section-title"><span className="bar" />Local contacts</h2>
-          <div className="people-list" id="peopleGrid" /></section>
+        <Contacts key={view.id} directory={view.directory}/>
       </>}
     </main>
     <footer className="site-footer">WorldMirror</footer>

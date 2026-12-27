@@ -7,6 +7,8 @@ export interface ShellActions {
 }
 
 export interface ShellBridge {
+  pages: ReturnType<typeof import('../features/search/mount').createPages>
+  details: ReturnType<typeof import('../features/explorer/Details').createDetails>
   account: ReturnType<typeof import('../features/account/mount').createAccount>
   notebook: ReturnType<typeof import('../features/notebook/mount').createNotebook>
   courses: ReturnType<typeof import('../features/courses/mount').createCourses>

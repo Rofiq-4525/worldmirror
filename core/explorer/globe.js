@@ -214,7 +214,7 @@ async function globe(cv,lon,lat){
     if(intro){
      previous.style.cssText='position:absolute;inset:0 0 auto;pointer-events:none;z-index:1'
      previous.inert=true
-     while(holder.firstChild)previous.append(holder.firstChild)
+     previous.append(...Array.from(holder.children,node=>node.cloneNode(true)))
      previous.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'))
     }
     flying=true

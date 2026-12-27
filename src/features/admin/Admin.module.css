@@ -1,0 +1,7 @@
+:global(.strata-header) .container{padding:0}
+.container .title{font-size:22px}
+.demo{margin-bottom:14px}
+.login{max-width:360px}
+.error{padding:10px 0}
+.warning{font-size:13px;color:#8a8f87}
+.url{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

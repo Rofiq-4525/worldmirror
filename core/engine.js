@@ -112,8 +112,11 @@ async function initBackend() {
 }
 
 // ইউনিফায়েড ডেটা API — app.js/admin.js উভয়ে এটাই ব্যবহার করে
+function childrenFor(parent){
+ return all().filter(r=>r.parent===parent).sort((a,b)=>a.name_bn.localeCompare(b.name_bn,'bn',{numeric:true}))
+}
 const Api = {
-  async getChildren(parent){return all().filter(r=>r.parent===parent).sort((a,b)=>a.name_bn.localeCompare(b.name_bn,'bn',{numeric:true}))},
+  async getChildren(parent){return childrenFor(parent)},
   async getDivisions(){return this.getChildren(null)},
   async getRegion(id){return region(id)},
   async getAncestors(region) {
@@ -148,8 +151,6 @@ let currentUser = null; // firebase মোডে User অবজেক্ট থ�
 
 async function doLogin(email, password) {
   if (!cloud()) {
-    // ডেমো মোডে সিকিউরিটির দরকার নেই — শুধু দুটো ফিল্ড খালি না থাকলেই লগইন সফল ধরা হচ্ছে,
-    // যাতে টেস্ট করার সময় নির্দিষ্ট ক্রেডেনশিয়াল মনে রাখতে না হয়।
     if (email===DEMO_ADMIN.email && password===DEMO_ADMIN.password) {
       demoLoggedIn = true;
       return true;
@@ -175,21 +176,6 @@ function isLoggedIn() {
 // ---------------------------------------------------------------------------
 // ৫) হেল্পার
 // ---------------------------------------------------------------------------
-function el(html) {
-  const t = document.createElement("template");
-  t.innerHTML = html.trim();
-  return t.content.firstElementChild;
-}
-function escapeHtml(str) {
-  const div = document.createElement("div");
-  div.textContent = str || "";
-  return div.innerHTML.replaceAll('"',"&quot;").replaceAll("'","&#39;").replace(/\n/g, "<br>");
-}
-function debounce(fn, ms) {
-  let h;
-  return (...args) => { clearTimeout(h); h = setTimeout(() => fn(...args), ms); };
-}
-
 // ---------------------------------------------------------------------------
 // ৬) রাউটার — #/  #/region/<id>  #/admin
 // ---------------------------------------------------------------------------
@@ -312,7 +298,7 @@ async function renderRoute(pos){
   await drawRoute()
   if(serial!==epochNav)return
   const q=$('#q')
-  if(q&&pos?.q){q.restoreSearch?.();q.value=pos.q;q.oninput()}
+  if(q&&pos?.q)shell.pages.restore(q,pos.q)
   scrollTo({top:pos?.y||0,behavior:'instant'})
  }finally{
   if(serial===epochNav){restoring=false;savePosition();controls()}
@@ -411,7 +397,7 @@ function showCourses(route,id){
 }
 
 function unavailable(route){
-  page('Content unavailable','<button class="light" data-nav="'+route+'">Back</button>')
+  page('Content unavailable',{path:route,label:'Back'})
 }
 async function drawRoute() {
   shell.account.clear()
@@ -420,18 +406,18 @@ async function drawRoute() {
   shell.library.clear()
   shell.community.clear()
   shell.news.clear()
+  shell.pages.clear()
+  shell.details.clear()
   shell.explorer.clear()
   const {route,id:alias}=parseHash()
-  document.getElementById("modalRoot").innerHTML = "";
+
   closeDrawer();
   document.title='WorldMirror';
   updateActiveTab(route==='write'?'book':route==='quiz'?'study':route);
   const needs = {'world-news':['news'],community:['community'],library:['library','community'],study:['courses'],quiz:['courses']}
   const missing = Object.hasOwn(needs,route) && needs[route].find(key=>!wmData[key])
   if(missing){
-    page('Could not load','<p>'+missing+'.json is unavailable.</p><button class="light" data-retry>Retry</button>')
-    const retry=appRoot.querySelector('[data-retry]')
-    retry.onclick=async()=>{
+    page('Could not load',{message:missing+'.json is unavailable.',retry:async retry=>{
       retry.disabled=true
       try{
         wmData[missing]=await readData(missing)
@@ -442,7 +428,7 @@ async function drawRoute() {
       }
       // A late response must not replace the page the user navigated to.
       if(retry.isConnected)await renderRoute()
-    }
+    }})
     return
   }
   const id=resolveLink(route,alias,wmData)
@@ -456,9 +442,9 @@ async function drawRoute() {
   if(route==='account')return account()
   if(route==='district')return district()
   if(route==='write')return write(id)
-  if(route==='admin'&&cloud()&&!admin)return page('Admin panel','<p>Admin access required.</p><button class="light" data-nav="account">Account</button>')
+  if(route==='admin'&&cloud()&&!admin)return page('Admin panel',{message:'Admin access required.',path:'account',label:'Account'})
   if (route === "home") return renderHome();
-  if (route === "invalid-region") return page('Invalid region link','<button class="light" data-nav="">Home</button>')
+  if (route === "invalid-region") return page('Invalid region link',{path:'',label:'Home'})
   if (route === "region") return renderRegionPage(id);
   if (route === "admin") return renderAdmin();
   if (route === "search") return renderSearchPage();
@@ -490,22 +476,7 @@ function childCountLabel(region) {
   return "";
 }
 
-function monogram(name, colorVar) {
-  const ch = E((name || "?").trim().charAt(0) || "?");
-  return `<span class="mono" style="background:${colorVar}">${ch}</span>`;
-}
-
-// ---------------------------------------------------------------------------
-// ৭) হোমপেইজ
-// ---------------------------------------------------------------------------
-const $=s=>document.querySelector(s), E=escapeHtml, all=()=>Object.values(demoRegions), region=id=>Object.hasOwn(demoRegions,id)?demoRegions[id]:null, districtList=()=>all().filter(r=>r.level==='district').sort((a,b)=>a.name_bn.localeCompare(b.name_bn,'bn'))
-const paths=['M3 10 12 3l9 7v11h-6v-8H9v8H3Z','M17 17l5 5M19 11a8 8 0 1 1-16 0 8 8 0 1 1 16 0','M5 3h14v18H5a2 2 0 0 1 0-4h14M8 3v14m3-9h5','M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 8 0 0 1 16 0','M20 10q0 5-8 12Q4 15 4 10a8 8 0 1 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0']
-paths.push(
- 'M12 22a10 10 0 1 0 0-20 10 10 0 1 0 0 20ZM9 9a3 3 0 1 1 4.7 2.5Q12 12.5 12 14m0 3h.01',
- 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M5 9l4 1m6 0 4-1',
- 'M3 4h15v15a2 2 0 0 0 4 0V8h-4M3 4v15q0 2 2 2h15M6 8h4v4H6zM13 8h2m-2 4h2m-9 4h9'
-)
-function icon(i){return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="'+paths[i]+'"/></svg>'}
+const $=s=>document.querySelector(s), all=()=>Object.values(demoRegions), region=id=>Object.hasOwn(demoRegions,id)?demoRegions[id]:null, districtList=()=>all().filter(r=>r.level==='district').sort((a,b)=>a.name_bn.localeCompare(b.name_bn,'bn'))
 const art={
 30:'M10 42h60M18 42V22h44v20M16 22h48L40 11ZM36 42V29h8v13M24 29v7m6-7v7m20-7v7m6-7v7M40 11V5l9 2-9 2',
 20:'M5 40 24 16l13 16 12-21 24 29ZM16 26l8-10 8 10-8-4ZM40 26l9-15 10 15-10-5ZM16 45h48',
@@ -515,42 +486,11 @@ const art={
 45:'M8 42h64M15 42V24h50v18M12 24h56M20 24V14h40v10M30 14Q40 0 50 14M22 29v13m7-13v13m7-13v13m8-13v13m7-13v13m7-13v13',
 55:'M9 41h62M14 41V20h52v21M12 20h56M20 20V10h7v10m26 0V10h7v10M33 20Q40 0 47 20M20 28v8m7-8v8m26-8v8m7-8v8M35 41V30q5-9 10 0v11',
 60:'M8 41Q30 14 70 37M10 31Q41 9 72 32M18 44Q37 23 66 41M29 45q16-10 27-1M49 21V10m-9 2q8-11 18 0Z'}
-function drawing(d,i){return `<svg viewBox="0 0 80 52"><circle cx="40" cy="26" r="25" fill="${['#ddefe4','#faebd4','#dfeff4','#f6e4da'][i%4]}"/><path stroke="${['#216859','#986527','#37667c','#995a3c'][i%4]}" fill="none" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" d="${art[d.id.startsWith('wb-')?[45,55,40,50,20][i]:d.id.slice(4)]||art[10]}"/></svg>`}
-const searchBar=`<div class="find">${icon(1)}<input id="q" type="search" placeholder="Search places" aria-label="Search"></div><div id="hits"></div>`
 const norm=s=>String(s??"").normalize('NFC').toLowerCase().replace(/[\s্]/g,'')
-function worldSearch(btn){
- const wrap=document.createElement('div')
- wrap.className='worldHead'
- btn.before(wrap)
- wrap.append(btn)
- wrap.insertAdjacentHTML('beforeend',searchBar+'<button type="button" class="searchToggle" aria-label="Search" title="Search" aria-expanded="false" aria-controls="q hits">'+icon(1)+'</button>')
- const input=wrap.querySelector('input'),field=input.parentElement,hits=wrap.querySelector('#hits'),toggle=wrap.querySelector('.searchToggle')
- hits.className='searchResults'
- hits.setAttribute('aria-live','polite')
- wrap.after(hits)
- field.hidden=true
- finder(input,hits)
- function expand(open,focus=true){
-  field.hidden=!open;btn.hidden=open
-  toggle.setAttribute('aria-expanded',String(open))
-  toggle.title=open?'Close search':'Search'
-  toggle.setAttribute('aria-label',toggle.title)
-  toggle.innerHTML=open?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>':icon(1)
-  if(!open){input.value='';hits.replaceChildren();savePosition()}
-  if(focus)(open?input:toggle).focus()
- }
- input.restoreSearch=()=>expand(true,false)
- toggle.onclick=()=>expand(field.hidden)
- wrap.onkeydown=e=>{if(e.key==='Escape'&&!field.hidden){e.preventDefault();expand(false)}}
+function searchSource(){
+ return {atlas,areas:all,url:atlasUrl,name:regionName,levels:LEVEL_LABEL,normalize:norm,save:savePosition,
+  parent:r=>regionName(region(r.parent))||(west(r)?atlas.get('inwb').label:placeLang==='bn'?'পূর্ববঙ্গ':'East Bengal')}
 }
-function finder(input=$('#q'),hits=$('#hits')){
- input.oninput=()=>{let q=norm(input.value),out=[]
- if(q)for(let r of all()){
- let match=r.level==='district'&&r.spots?.find(s=>norm(s.name).includes(q))
- if(match||norm(r.name_bn+' '+r.name_en).includes(q))out.push([r,match])}
- const worldHits=q?[...atlas].filter(([k,a])=>k!=='world'&&(norm(a.native).includes(q)||norm(a.label).includes(q)||norm(a.en).includes(q))).sort((a,b)=>Number(b[1].type==='country')-Number(a[1].type==='country')).slice(0,10).map(([k,a])=>`<button class="row" data-nav="${atlasUrl(k)}">${icon(4)}<span><b>${E(a.label)}</b><small>${E(atlas.get(a.parent).label)}</small></span>›</button>`).join(''):''
- hits.innerHTML=worldHits+out.slice(0,50).map(([r,m])=>`<button class="row" data-nav="region/${r.id}">${icon(4)}<span><b>${E(m?m.name:regionName(r))}</b><small>${E(m?regionName(r):LEVEL_LABEL[r.level])} · ${E(regionName(region(r.parent))||(west(r)?atlas.get('inwb').label:placeLang==='bn'?'পূর্ববঙ্গ':'East Bengal'))}</small></span>›</button>`).join('')||(q?'<p>No results found</p>':'')
- }}
 // Orthographic projection: sample longitude, latitude and sunlight on a unit sphere.
 // Textures from https://threejs.org/examples/textures/planets/
 const [zones,units]=wmData.countries.atlas;
@@ -654,11 +594,6 @@ const myCountries=k=>atlas.get(k).kids.flatMap(g=>atlas.get(g).kids)
 const globe=createGlobe({readData,wmData,rememberMap,record,personalWorld,atlas,region,navigate,$,
  personalButton,myCountries,atlasUrl,personalRegion,all,regionName,LEVEL_LABEL,childOf,myLevel,mapViews,currentKey:()=>entry.key})
 const placeName=k=>regionName(region(k))||atlas.get(k)?.label||k
-function continentIcon(key){
- const index=['Asia','Africa','Europe','NorthAmerica','SouthAmerica','Oceania','Antarctica'].indexOf(key)
- const x=-(index%4)*76, y=index>=4?-78:0
- return `<svg aria-hidden="true" viewBox="0 0 80 76"><svg width="76" height="76" overflow="hidden"><image href="${wmData.media.continents}" x="${x}" y="${y}" width="304" height="152" preserveAspectRatio="none"/></svg></svg>`
-}
 /* Flag icons from flag-icons
 The MIT License (MIT)
 
@@ -683,208 +618,31 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 const countryFlags=wmData.countries.countryFlags;
-function areaGraphic(card,row,r,i){
+function areaGraphic(row,r,i){
  const bg=['#dfefe7','#faebd4','#e1ebf8','#f6e2d8'][i%4],ink=['#186456','#975d22','#456389','#995c43'][i%4]
- if(row.path&&row.b){
-  const c=document.createElement('canvas');c.width=c.height=128;c.setAttribute('aria-hidden','true');card.append(c)
+ if(row.path&&row.b)return {kind:'map',draw(c){
   const g=c.getContext('2d'),[x,y,X,Y]=row.b,scale=98/(10000*Math.max(X-x,Y-y,.000001))
   g.fillStyle=bg;g.fillRect(0,0,128,128);g.translate(64,64);g.scale(scale,scale);g.translate(-(180+(x+X)/2)*10000,-(90-(y+Y)/2)*10000)
-  g.fillStyle=ink;g.strokeStyle=ink;g.lineWidth=1.4/scale;g.lineJoin='round';g.fill(row.path,'evenodd');g.stroke(row.path);return
- }
+  g.fillStyle=ink;g.strokeStyle=ink;g.lineWidth=1.4/scale;g.lineJoin='round';g.fill(row.path,'evenodd');g.stroke(row.path)
+ }}
  const d=r?.level==='village'?'M6 44h44M9 30l12-11 12 11H9Zm3 0v14m18-14v14m-12 0v-9h6v9m17 0V27m0 3c-14 0-7-19 0-19s14 19 0 19Z':r?.level==='union'?'M6 42h44M10 42V26h21v16M7 26l13-11 14 11H7Zm10 16V32h7v10m11-18 5-6 10 10H35m11 0v14m-8-10v4':'M7 44h42M10 40h36M10 21l18-10 18 10H10Zm3 4h30M16 25v15m8-15v15m8-15v15m8-15v15'
- card.innerHTML=`<svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="27" fill="${bg}"/><path d="${d}" stroke="${ink}" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+ return {kind:'area',bg,ink,d}
 }
 const mappedCounts={"BD":8,"AR":24,"UY":19,"ID":33,"MY":16,"CL":16,"BO":9,"PE":26,"-1":12,"CY":5,"IN":36,"CN":32,"IL":6,"PS":2,"LB":6,"ET":11,"SS":10,"SO":13,"KE":8,"MW":28,"TZ":30,"SY":15,"FR":101,"SR":10,"GY":10,"KR":17,"KP":11,"MA":16,"CR":7,"NI":17,"CG":12,"CD":11,"BT":20,"UA":25,"BY":7,"NA":13,"ZA":9,"AE":9,"OM":11,"UZ":14,"KZ":16,"TJ":5,"LT":10,"BR":27,"MN":22,"RU":86,"CZ":14,"DE":16,"EE":15,"LV":119,"NO":21,"SE":21,"FI":18,"VN":63,"KH":24,"LU":3,"BE":11,"GE":12,"MK":84,"AL":12,"AZ":78,"XK":30,"TR":81,"ES":52,"LA":17,"KG":8,"AM":11,"DK":5,"LY":22,"TN":23,"RO":42,"HU":43,"SK":8,"PL":16,"IE":34,"GB":232,"GR":14,"ZM":10,"SL":4,"GN":34,"LR":15,"CF":17,"SD":17,"DJ":6,"ER":6,"AT":9,"IQ":18,"IT":110,"CH":26,"IR":31,"NL":15,"LI":11,"CI":19,"RS":25,"ML":9,"SN":14,"NG":37,"BJ":12,"AO":18,"HR":21,"SI":193,"QA":7,"SA":13,"BW":15,"ZW":10,"PK":8,"BG":28,"TH":77,"SM":9,"HT":10,"DO":32,"TD":22,"KW":6,"SV":14,"GT":22,"TL":13,"BN":4,"DZ":48,"MZ":11,"SZ":4,"BI":17,"RW":5,"MM":14,"AD":7,"AF":34,"ME":21,"BA":18,"UG":112,"CU":16,"HN":18,"EC":24,"CO":34,"PY":18,"PT":20,"MD":40,"TM":5,"JO":12,"NP":14,"LS":10,"CM":10,"GA":9,"NE":8,"BF":45,"TG":5,"GH":10,"GW":9,"US":51,"CA":13,"MX":33,"BZ":6,"PA":12,"VE":26,"PG":20,"EG":27,"YE":21,"MR":13,"GQ":7,"GM":6,"HK":18,"AQ":2,"NZ":23,"NC":3,"AU":12,"MG":22,"PH":118,"LK":25,"BS":30,"TC":6,"TW":21,"JP":47,"PM":2,"IS":9,"GL":6,"PF":5,"TF":4,"SC":26,"KI":2,"MH":2,"TT":16,"GD":7,"VC":6,"BB":11,"LC":11,"DM":10,"UM":8,"MS":3,"AG":8,"KN":14,"VI":3,"AI":15,"JM":14,"BM":11,"SH":3,"MU":16,"KM":3,"ST":2,"CV":22,"MT":68,"AX":11,"SG":5,"CK":11,"FJ":5,"TO":5,"WF":3,"WS":11,"SB":10,"MV":21,"NR":14,"FM":4,"VU":6,"AS":5,"PW":16,"MP":4,"BH":5}
 const landStories=wmData.countries.landStories;
-function continentFeature(key){
- const {name,title,paras,pics}=landStories[key]
- const root=document.createElement('div')
- root.className='continentExtra'
- root.innerHTML=`<section><h2>Gallery</h2><div class="landPhotos"></div></section>
- <article><small>${E(name)}</small><h2>${E(title)}</h2>${paras.map(p=>'<p>'+E(p)+'</p>').join('')}</article>
- <dialog class="landViewer" aria-label="Photo"><button type="button" aria-label="Close">×</button><img alt=""><div></div></dialog>`
- const viewer=root.querySelector('dialog')
- viewer.querySelector('button').onclick=()=>viewer.close()
- viewer.onclick=e=>{if(e.target===viewer)viewer.close()}
- for(const [place,caption,author,url,license,link,src] of pics){
-  const btn=document.createElement('button')
-  btn.type='button'
-  btn.innerHTML=`<img alt="" loading="lazy" decoding="async">${E(place)}`
-  btn.querySelector('img').src=src
-  btn.onclick=()=>{
-   const img=viewer.querySelector('img')
-   img.src=src;img.alt=caption
-   viewer.querySelector('div').innerHTML=`${E(place)} · ${E(caption)}
-   <small><a target="_blank" rel="noopener" href="${url}">${E(author)}</a> · <a target="_blank" rel="noopener" href="${link}">${E(license)}</a> · Resized</small>`
-   showDialog(viewer)
-  }
-  root.querySelector('.landPhotos').append(btn)
- }
- return root
-}
-const civicData=wmData.countries.civicData;
-function civicLeaders(host,key){
- host.parentNode.querySelector('.civicPair')?.remove()
- const entry=civicData.countries[key]
- if(!entry)return
- const bar=document.createElement('section')
- bar.className='civicPair'
- bar.setAttribute('aria-label','Head of state and government')
- host.before(bar)
- const modal=document.createElement('dialog')
- modal.className='civicDialog'
- modal.setAttribute('aria-label','Leadership')
- modal.onclick=e=>{if(e.target===modal)modal.close()}
- function detail(id,role){
-  const [name,file,photo,credit,license,url]=civicData.people[id]
-  modal.innerHTML='<button type="button" aria-label="Close">×</button>'
-  modal.firstChild.onclick=()=>modal.close()
-  function add(tag,label,href){
-   const node=document.createElement(tag)
-   if(href){node.href=href;node.target='_blank';node.rel='noopener noreferrer'}
-   node.textContent=label;modal.append(node);return node
-  }
-  if(photo){const image=add('img','');image.alt=name;image.src=photo}
-  add('small',role+' · '+atlas.get(key).label)
-  add('a',name,'https://www.wikidata.org/wiki/'+id)
-  add('small','Data collected on 21 December 2026')
-  if(photo){
-   add('a','Image source · '+(credit||'Wikimedia Commons'),file.startsWith('https:')?file:'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(file))
-   add(url?'a':'small',license+' · Resized',url)
-  }
-  showDialog(modal)
- }
- entry.forEach((group,index)=>{
-  const side=document.createElement('div')
-  side.className='civicSide'
-  bar.append(side)
-  const label=index?'Head of government':'Head of state'
-  for(const id of group.length?group:[null]){
-   const row=document.createElement(id?'button':'div')
-   row.className='civicPerson'
-   if(id){
-    row.type='button'
-    row.onclick=()=>detail(id,label)
-    const [name,file,src]=civicData.people[id]
-    if(src){
-     const img=document.createElement('img')
-     img.src=src;img.alt=''
-     if(id==='Q6761049'){
-      const clip=document.createElement('span')
-      clip.className='leviPhoto';clip.append(img);row.append(clip)
-     }else row.append(img)
-    }
-   }
-   const line=document.createElement('span'),role=document.createElement('small'),nameEl=document.createElement('b')
-   role.textContent=label
-   nameEl.textContent=id?civicData.people[id][0]:key==='HT'?'Vacant':'Congress of State'
-   line.append(role,nameEl);row.append(line);side.append(row)
-  }
- })
- bar.append(modal)
-}
-
-// Country metadata: mledoze/countries (ODbL), Unicode CLDR (bn), World Bank SP.POP.TOTL 2025; Vatican State 2024. Currency specimen sources are linked in each viewer.
-const countryFacts=wmData.countries.countryFacts;
-const moneyBook=wmData.countries.moneyBook;
-function showCountryProfile(host,key){
- host.parentNode.querySelector('.countryProfile')?.remove()
- const info=countryFacts[key]
- if(!info)return
- const [capital,area,population,lang,currencies,phone]=info
- const section=document.createElement('section')
- section.className='countryProfile'
- const format=n=>new Intl.NumberFormat('en-US',{maximumFractionDigits:3}).format(n)
- const rows=[
- ['Capital',capital],
- ['Area',format(area)+' km²'],
- ['Population <small>('+(key==='VA'?'2024':'2025')+')</small>',format(population)+' people'],
- ['Main language',lang],
- ['Currency',currencies.map(c=>moneyBook[c][0]+' ('+c+')').join(' · ')],
- ['Calling code',bn(phone)]
- ]
- section.innerHTML=`<h2>Overview ${E(atlas.get(key).label)}</h2><dl>${rows.map(([term,value])=>'<div><dt>'+term+'</dt><dd>'+E(value)+'</dd></div>').join('')}</dl>
- <section><h2>Currency gallery</h2><div class="moneyPhotos"></div></section>
- <dialog class="cashView" aria-label="Currency gallery"><div class="moneyTop"><span></span><button type="button" aria-label="Close">×</button></div>
- <img alt=""><div class="moneyNav"><button type="button" aria-label="Previous image">‹</button><span aria-live="polite"></span><button type="button" aria-label="Next image">›</button></div><div class="moneyCredit"></div></dialog>`
- const grid=section.querySelector('.moneyPhotos'),view=section.querySelector('dialog')
- const [close,prev,next]=view.querySelectorAll('button')
- const photos=currencies.flatMap(code=>moneyBook[code][1].map(pic=>[code,...pic]))
- let current=0
- function openPhoto(i){
-  current=(i+photos.length)%photos.length
-  const [code,src,link,author,license,licenseURL,description]=photos[current]
-  const label=moneyBook[code][0]+' ('+code+')'
-  view.querySelector('.moneyTop span').textContent=label
-  view.querySelector('.moneyNav span').textContent=bn(current+1)+' / '+bn(photos.length)
-  const image=view.querySelector('img')
-  image.alt=description||label;image.src=src
-  const credit=view.querySelector('.moneyCredit')
-  credit.replaceChildren()
-  function note(title,url){
-   const n=document.createElement(url?'a':'span')
-   if(url){n.href=url;n.target='_blank';n.rel='noopener noreferrer'}
-   n.textContent=title;credit.append(n)
-  }
-  if(description){note(description);credit.append(document.createElement('br'))}
-  note(author,link)
-  if(license){note(' · ');note(license,licenseURL)}
-  note(' · Resized')
-  if(!view.open)showDialog(view)
- }
- function addCurrency(i){
-  const [code,src,,,,,caption]=photos[i]
-  const button=document.createElement('button'),image=document.createElement('img')
-  button.type='button';image.alt=moneyBook[code][0]+' · '+(caption||'Sample '+bn(i+1))
-  image.src=src;image.decoding='async'
-  button.append(image)
-  if(currencies.length>1){
-   const label=document.createElement('small');label.textContent=code;button.append(label)
-  }
-  button.onclick=()=>openPhoto(i);grid.append(button)
- }
- for(let i=0;i<Math.min(2,photos.length);i++)addCurrency(i)
- if(photos.length>2){
-  const more=document.createElement('button')
-  more.type='button';more.className='currencyMore';more.textContent='More'
-  more.setAttribute('aria-expanded','false')
-  grid.previousElementSibling.classList.add('currencyHeading')
-  grid.previousElementSibling.append(more)
-  more.onclick=()=>{
-   const expand=more.getAttribute('aria-expanded')==='false'
-   if(expand){for(let i=2;i<photos.length;i++)addCurrency(i)}
-   else while(grid.childElementCount>2)grid.lastElementChild.remove()
-   more.textContent=expand?'Less':'More'
-   more.setAttribute('aria-expanded',String(expand))
-  }
- }
- close.onclick=()=>view.close()
- prev.onclick=()=>openPhoto(current-1);next.onclick=()=>openPhoto(current+1)
- view.onkeydown=e=>{if(e.key==='ArrowRight')next.click();if(e.key==='ArrowLeft')prev.click()}
- view.onclick=e=>{if(e.target===view&&e.clientX>=0){const r=view.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)view.close()}}
- host.before(section)
-}
-
 function personalButton(host,parent,title,items,go,heading=placeName(parent)){
  if(!host)return
- shell.explorer.clearCards()
  host._fade?.cancel();host._fade=null;host.inert=false
- civicLeaders(host,parent)
- showCountryProfile(host,parent)
- host.parentElement.querySelector('.continentExtra')?.remove()
- if(title==='Country' && landStories[parent] && (!host.closest('.atlas') || location.hash==='#/'+atlasUrl(parent)))host.after(continentFeature(parent))
- host.replaceChildren();host.hidden=false
+ const {civicData,countryFacts,moneyBook}=wmData.countries
+ const showStory=title==='Country'&&(!host.closest('.atlas')||location.hash==='#/'+atlasUrl(parent))
+ shell.details.show(host,{key:parent,label:atlas.get(parent)?.label,info:countryFacts[parent],
+  book:moneyBook,groups:civicData.countries[parent],people:civicData.people,
+  story:showStory?landStories[parent]:undefined,show:showDialog})
+ host.hidden=false
  const rows=items.map(a=>typeof a==='string'?{key:a,name:placeName(a)}:a)
  const saved=rows.find(r=>r.key===preferences[parent])
- const btn=document.createElement('div'),grid=document.createElement('div')
- btn.className='choose';btn.setAttribute('role','heading');btn.setAttribute('aria-level','2')
- btn.innerHTML='<b>'+E(heading)+'</b>'
  const homeCards=parent==='world'
- const countryCards=title==='Country'
- grid.className=homeCards?'placeGrid continents':countryCards?'placeGrid continents countryCards':'placeGrid locations';grid.id='myPlaceCards'
- host.append(btn,grid)
- worldSearch(btn)
- if(!items.length){grid.remove();return}
+ const gridClass=homeCards?'placeGrid continents':title==='Country'?'placeGrid continents countryCards':'placeGrid locations'
  const ordered=homeCards?rows:rows.slice().sort((a,b)=>Number(b===saved)-Number(a===saved)||a.name.localeCompare(b.name,placeLang,{numeric:true}))
  rememberOrder(parent,ordered)
  const places=ordered.map((row,i)=>{
@@ -893,9 +651,8 @@ function personalButton(host,parent,title,items,go,heading=placeName(parent)){
   if(meta?.type==='continent'){
    const count=bn(myCountries(k).length)
    place.subtitle=count+' territories'
-   place.draw=target=>{
-    target.innerHTML=continentIcon(k).replace(/<\/svg>$/,`<circle cx="66" cy="13" r="13" fill="#0b584a" stroke="#fff" stroke-width="2"/><text x="66" y="18.3" text-anchor="middle" fill="white" font-family="BanglaDigits,Hind,sans-serif" font-weight="700" font-size="16">${count}</text></svg>`)
-   }
+   const index=['Asia','Africa','Europe','NorthAmerica','SouthAmerica','Oceania','Antarctica'].indexOf(k)
+   place.graphic={kind:'continent',index,count,src:wmData.media.continents}
   }else if(meta?.type==='country'&&countryFlags[k]){
    const count=mappedCounts[k]||0
    const kind=({BD:'Division',JP:'Prefecture',DE:'State',TR:'Province',LK:'District',AF:'Province',IR:'Province'})[k]||'Region'
@@ -903,21 +660,16 @@ function personalButton(host,parent,title,items,go,heading=placeName(parent)){
    place.subtitle=count?bn(count)+' '+kind.toLowerCase()+(count===1?'':'s'):'No data'
   }else if(r?.level==='division'){
    const ix=all().filter(x=>x.level==='division'&&west(x)===west(r)).findIndex(x=>x.id===k)
-   place.draw=target=>{target.innerHTML=drawing(r,ix)}
+   const d=art[r.id.startsWith('wb-')?[45,55,40,50,20][ix]:r.id.slice(4)]||art[10]
+   place.graphic={kind:'division',d,bg:['#ddefe4','#faebd4','#dfeff4','#f6e4da'][ix%4],ink:['#216859','#986527','#37667c','#995a3c'][ix%4]}
    place.subtitle=childCountLabel(r)
-  }else place.draw=target=>areaGraphic(target,row,r,i)
+  }else place.graphic=areaGraphic(row,r,i)
   return place
  })
- shell.explorer.cards(grid,{places,async choose(k){
+ shell.pages.places(host,searchSource(),heading,gridClass,{places,async choose(k,grid){
   const origin=epochNav,originKey=entry.key
-  if(grid.inert)return
-  grid.inert=true
-  try{
-   await savePlace(parent,k)
-   if(host.contains(grid)&&host.isConnected&&epochNav===origin&&entry.key===originKey)await go(k)
-  }catch{
-   if(grid.isConnected){const msg=document.createElement('p');msg.className='warn';msg.textContent='Please try again.';host.append(msg)}
-  }finally{grid.inert=false}
+  await savePlace(parent,k)
+  if(host.contains(grid)&&host.isConnected&&epochNav===origin&&entry.key===originKey)await go(k)
  }})
 }
 function personalRegion(host,r){
@@ -953,7 +705,10 @@ async function renderHome(){
  })
  if(cv.restorePath)await ready
 }
-function renderSearchPage(){appRoot.innerHTML='<main class="wrap"><h2>Search</h2>'+searchBar+'</main>';finder();if(!positions.has(entry.key))$('#q').focus({preventScroll:true})}
+function renderSearchPage(){
+ shell.pages.standalone(appRoot,searchSource())
+ if(!positions.has(entry.key))$('#q').focus({preventScroll:true})
+}
 let me=null,myDistrict='',notes=[],admin=false,db,storage=true
 const mem=new Map()
 async function local(k,v){
@@ -984,9 +739,9 @@ async function loadUser(){
  }
  preferences={...districtDefaults(myDistrict),...(savedPlaces||{})}
 }
-function page(t,body){appRoot.innerHTML=`<main class="wrap"><h2>${t}</h2>${body}</main>`;worldSearch(appRoot.querySelector("main > h2"))}
+function page(title,body){shell.pages.page(appRoot,searchSource(),title,body)}
 function accountHost(title){
- page(title,'<div data-account></div>')
+ page(title,{slot:'account'})
  return appRoot.querySelector('[data-account]')
 }
 function district(){
@@ -1050,7 +805,7 @@ function account(signup=false,next='account'){
  })
 }
 function notebookHost(title){
- page(title,'<div data-notebook></div>')
+ page(title,{slot:'notebook'})
  return appRoot.querySelector('[data-notebook]')
 }
 function noteStore(){
@@ -1103,408 +858,21 @@ async function renderRegionPage(id) {
     ...keys.map(k=>({path:atlasUrl(k),label:atlas.get(k).label})),
     ...ancestors.map(a=>({path:'region/'+a.id,label:regionName(a)}))]
   const {level,blog,gallery,spots,features}=region
-  show({kind:'region',title,trail,level,tag:LEVEL_LABEL[level]||'',id:region.id,blog,gallery,spots,features})
-  const main=$('#mainContent')
-  personalRegion(main.querySelector('#myPlace'),region)
-  const peopleSection=main.querySelector('#localContacts')
-  const peopleGrid=peopleSection.querySelector('#peopleGrid')
-  peopleGrid.innerHTML = `<p class="loading" style="padding:10px 0;">Loading...</p>`;
-  try {
-    const people = await Api.getPeople(region.id);
-    if(serial!==epochNav)return
-    peopleGrid.innerHTML = "";
-    if(!people.length)peopleSection.hidden=true;
-    if(!people.length&&!region.blog&&!region.gallery?.length&&!region.spots?.length&&!region.features?.length&&!main.querySelector('#myPlace .placeCard'))main.appendChild(el('<p class="empty-note">No local information yet.</p>'));
-    if(people.length)renderPeopleExpandable(peopleGrid, peopleSection, people);
-  } catch (e) {
-    console.error(e);
-    peopleGrid.innerHTML = `<p class="empty-note">Could not load information.</p>`;
-  }
+  const people=region.contacts||[]
+  const empty=!people.length&&!blog&&!gallery?.length&&!spots?.length&&!features?.length&&!all().some(r=>r.parent===id)
+  show({kind:'region',title,trail,level,tag:LEVEL_LABEL[level]||'',id:region.id,blog,gallery,spots,features,
+    directory:{people,empty,layer,close:closeLayer}})
+  personalRegion($('#myPlace'),region)
 }
 
-function renderPeopleExpandable(grid, section, people) {
-  const PAGE = 8;
-  let shown = 0;
-  function renderNext() {
-    people.slice(shown, shown + PAGE).forEach(p => {
-      const card = el(`<div class="person-card"><div class="name">${E(p.name || "Unnamed")}</div>${p.role ? `<div class="role">${E(p.role)}</div>` : ""}</div>`);
-      card.addEventListener("click", () => openPersonModal(p));
-      grid.appendChild(card);
-    });
-    shown += Math.min(PAGE, people.length - shown);
-    const existingBtn = section.querySelector(".show-more-btn");
-    if (existingBtn) existingBtn.remove();
-    if (shown < people.length) {
-      const btn = el(`<button class="show-more-btn">Show more (${people.length - shown})</button>`);
-      btn.addEventListener("click", renderNext);
-      section.appendChild(btn);
-    }
-  }
-  renderNext();
+function renderAdmin(){
+ shell.pages.admin(appRoot,{
+  source:searchSource(),loggedIn:isLoggedIn(),demo:cloud()?undefined:DEMO_ADMIN,
+  login:doLogin,logout:doLogout,get:region,child:childOf,name:regionName,levels:LEVEL_LABEL,
+  childrenOf:childrenFor,api:Api
+ })
 }
 
-function openPersonModal(p) {
-  const root = document.getElementById("modalRoot");
-  const backdrop = el(`
-    <div class="modal-backdrop">
-      <div class="modal-sheet">
-        <h3>${p.name || ""}</h3>
-        ${p.role ? `<div class="modal-row"><span class="label">Role / Title</span>${E(p.role)}</div>` : ""}
-        ${p.phone ? `<div class="modal-row"><span class="label">Phone</span>${E(p.phone)}</div>` : ""}
-        ${p.address ? `<div class="modal-row"><span class="label">Address</span>${E(p.address)}</div>` : ""}
-        ${p.details ? `<div class="modal-row"><span class="label">Details</span>${escapeHtml(p.details)}</div>` : ""}
-        <button class="modal-close">Close</button>
-      </div>
-    </div>
-  `);
-  backdrop.addEventListener("click", (e) => { if (e.target === backdrop) closeLayer(); });
-  backdrop.querySelector(".modal-close").addEventListener("click", () => closeLayer());
-  root.innerHTML = "";
-  root.appendChild(backdrop);layer(()=>root.replaceChildren());
-}
-
-// ---------------------------------------------------------------------------
-// ৯) অ্যাডমিন প্যানেল
-// ---------------------------------------------------------------------------
-let currentRegion = null;
-let editingPersonId = null;
-
-async function renderAdmin() {
-  appRoot.innerHTML = `
-    <header class="strata-header" data-level="admin">
-      <div class="container" style="padding:0;">
-        <div class="header-top">
-          <h1 class="region-title" style="font-size:22px;">Admin panel</h1>
-          <button id="logoutBtn" class="admin-btn ghost" hidden>Sign out</button>
-        </div>
-      </div>
-    </header>
-    <main class="container" id="adminRoot"></main>
-  `;
-  worldSearch(appRoot.querySelector(".header-top"))
-  const root = document.getElementById("adminRoot");
-
-  if (!isLoggedIn()) {
-    root.innerHTML = `
-      <section>
-        <h2 class="section-title"><span class="bar"></span>Admin sign in</h2>
-        ${!cloud() ? `<div class="empty-note" style="margin-bottom:14px;">Demo mode — Use the details below to test edits locally. Changes stay in this browser.</div>` : ""}
-        <form id="loginForm" class="admin-form" style="max-width:360px;">
-          <label>Email<input type="email" id="loginEmail" required placeholder="admin@example.com" value="${!cloud() ? DEMO_ADMIN.email : ""}"></label>
-          <label>Password<input type="password" id="loginPassword" required value="${!cloud() ? DEMO_ADMIN.password : ""}"></label>
-          <button type="submit" class="admin-btn primary">Sign in</button>
-          <p id="loginError" class="error-state" style="display:none; padding:10px 0;"></p>
-        </form>
-      </section>
-    `;
-    document.getElementById("loginForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const email = document.getElementById("loginEmail").value.trim();
-      const password = document.getElementById("loginPassword").value;
-      const ok = await doLogin(email, password);
-      if (ok) renderAdmin();
-      else {
-        const err = document.getElementById("loginError");
-        err.textContent = "Sign-in failed. Check your email and password.";
-        err.style.display = "block";
-      }
-    });
-    return;
-  }
-
-  document.getElementById("logoutBtn").hidden = false;
-  document.getElementById("logoutBtn").addEventListener("click", doLogout);
-
-  root.innerHTML = `
-    <section>
-      <h2 class="section-title"><span class="bar"></span>Select a region</h2>
-      <div class="cascade" id="cascade">
-        <select id="selDivision"><option value="">Select division</option></select>
-        <select id="selDistrict" disabled><option value="">Select district</option></select>
-        <select id="selUpazila" disabled><option value="">Upazila / Subdivision / Borough</option></select>
-        <select id="selUnion" disabled><option value="">Union / Municipality / Block / Ward</option></select>
-        <select id="selVillage" disabled><option value="">Village / Village council</option></select><select id="selWestVillage" disabled><option value="">Village</option></select>
-      </div>
-      <div class="admin-panel" id="editPanel" hidden></div>
-    </section>
-  `;
-
-  const selectChain = [
-    { select: document.getElementById("selDivision"), level: "division" },
-    { select: document.getElementById("selDistrict"), level: "district" },
-    { select: document.getElementById("selUpazila"), level: "upazila" },
-    { select: document.getElementById("selUnion"), level: "union" },
-    { select: document.getElementById("selVillage"), level: "village" },{select:document.getElementById("selWestVillage"),level:"village"},
-  ];
-
-  async function populateSelect(select, parentId) {
-    select.innerHTML = `<option value="">Select</option>`;
-    const children = await Api.getChildren(parentId);
-    children.forEach(c => select.appendChild(el(`<option value="${c.id}">${E(regionName(c))}</option>`)));
-  }
-
-  selectChain.forEach((entry, idx) => {
-    entry.select.addEventListener("change", async () => {
-      const value = entry.select.value;
-      for (let i = idx + 1; i < selectChain.length; i++) {
-        selectChain[i].select.innerHTML = `<option value="">Select</option>`;
-        selectChain[i].select.disabled = true;
-      }
-      if (!value) { document.getElementById("editPanel").hidden = true; return; }
-      const nextEntry = childOf(region(value))?selectChain[idx + 1]:null;
-      if (nextEntry) { nextEntry.select.disabled = false; await populateSelect(nextEntry.select, value); }
-      loadEditPanel(value, selectChain, idx);
-    });
-  });
-
-  await populateSelect(selectChain[0].select, null);
-}
-
-async function loadEditPanel(regionId, selectChain, idx) {
-  currentRegion = await Api.getRegion(regionId);
-  if (!currentRegion) return;
-  const panel = document.getElementById("editPanel");
-  panel.hidden = false;
-  const childLevel = childOf(currentRegion);
-
-  panel.innerHTML = `
-    <h3 class="section-title"><span class="bar"></span>${LEVEL_LABEL[currentRegion.level]}: ${E(regionName(currentRegion))}</h3>
-
-    ${childLevel ? `
-    <div class="admin-card">
-      <h4>New ${LEVEL_LABEL[childLevel]} Add</h4>
-      <form id="addChildForm" class="admin-form-inline">
-        <input type="text" id="newRegionBn" placeholder="Name (Bangla)" required>
-        <input type="text" id="newRegionEn" placeholder="Name (English, Optional)">
-        <button type="submit" class="admin-btn primary">Add</button>
-      </form>
-    </div>` : ""}
-
-    <div class="admin-card">
-      <h4>Description (Blog)</h4>
-      <textarea id="blogInput" rows="6" placeholder="Describe this area...">${currentRegion.blog || ""}</textarea>
-      <button class="admin-btn primary" id="saveBlogBtn">Save</button>
-    </div>
-
-    <div class="admin-card">
-      <h4>Photo gallery (Image URL)</h4>
-      <div id="galleryEditList" class="edit-list"></div>
-      <div class="admin-form-inline">
-        <input type="text" id="newGalleryUrl" placeholder="Image URL">
-        <button class="admin-btn" id="addGalleryBtn" type="button">Add</button>
-      </div>
-    </div>
-
-    <div class="admin-card">
-      <h4>Attractions</h4>
-      <div id="spotsEditList" class="edit-list"></div>
-      <div class="admin-form-inline">
-        <input type="text" id="newSpotName" placeholder="Place name">
-        <input type="text" id="newSpotDesc" placeholder="Short description">
-        <button class="admin-btn" id="addSpotBtn" type="button">Add</button>
-      </div>
-    </div>
-
-    <div class="admin-card">
-      <h4>Features</h4>
-      <div id="featuresEditList" class="edit-list"></div>
-      <div class="admin-form-inline">
-        <input type="text" id="newFeature" placeholder="Enter a feature">
-        <button class="admin-btn" id="addFeatureBtn" type="button">Add</button>
-      </div>
-    </div>
-
-    <div class="admin-card">
-      <h4>Local contacts</h4>
-      <div id="peopleEditList" class="edit-list"></div>
-      <form id="addPersonForm" class="admin-form">
-        <input type="text" id="newPersonName" placeholder="Name" required>
-        <input type="text" id="newPersonRole" placeholder="Role / Title">
-        <input type="text" id="newPersonPhone" placeholder="Phone">
-        <input type="text" id="newPersonAddress" placeholder="Address">
-        <textarea id="newPersonDetails" rows="2" placeholder="Details (Optional)"></textarea>
-        <button type="submit" class="admin-btn primary">Add contact</button>
-      </form>
-    </div>
-
-    <div class="admin-card danger">
-      <h4>Delete this region</h4>
-      <p style="font-size:13px; color:#8a8f87;">This permanently deletes the region. Delete its subregions separately first.</p>
-      <button class="admin-btn danger" id="deleteRegionBtn">Delete</button>
-    </div>
-  `;
-
-  if (childLevel) {
-    document.getElementById("addChildForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const bn = document.getElementById("newRegionBn").value.trim();
-      const en = document.getElementById("newRegionEn").value.trim();
-      if (!bn) return;
-      await Api.createRegion({ parent: currentRegion.id, level: childLevel, name_en: en, name_bn: bn });
-      const nextEntry = selectChain[idx + 1];
-      if (nextEntry) {
-        nextEntry.select.innerHTML = `<option value="">Select</option>`;
-        const children = await Api.getChildren(currentRegion.id);
-        children.forEach(c => nextEntry.select.appendChild(el(`<option value="${c.id}">${E(regionName(c))}</option>`)));
-        nextEntry.select.disabled = false;
-      }
-      alert(`"${bn}" Added.`);
-      e.target.reset();
-    });
-  }
-
-  document.getElementById("saveBlogBtn").addEventListener("click", async () => {
-    const value = document.getElementById("blogInput").value;
-    await Api.updateRegionContent(currentRegion.id, { blog: value });
-    currentRegion.blog = value;
-    const btn = document.getElementById("saveBlogBtn");
-    const original = btn.textContent;
-    btn.textContent = "Saved ✓";
-    setTimeout(() => btn.textContent = original, 1500);
-  });
-
-  renderGallery();
-  renderSpots();
-  renderFeatures();
-  await loadPeople();
-
-  document.getElementById("addGalleryBtn").addEventListener("click", async () => {
-    const input = document.getElementById("newGalleryUrl");
-    const url = input.value.trim();
-    if(!/^https?:\/\//i.test(url)){alert('Enter the full image URL');return}
-    currentRegion.gallery = [...(currentRegion.gallery || []), url];
-    await Api.updateRegionContent(currentRegion.id, { gallery: currentRegion.gallery });
-    renderGallery();
-    input.value = "";
-  });
-
-  document.getElementById("addSpotBtn").addEventListener("click", async () => {
-    const nameInput = document.getElementById("newSpotName");
-    const descInput = document.getElementById("newSpotDesc");
-    const name = nameInput.value.trim();
-    if (!name) return;
-    currentRegion.spots = [...(currentRegion.spots || []), { name, description: descInput.value.trim() }];
-    await Api.updateRegionContent(currentRegion.id, { spots: currentRegion.spots });
-    renderSpots();
-    nameInput.value = ""; descInput.value = "";
-  });
-
-  document.getElementById("addFeatureBtn").addEventListener("click", async () => {
-    const input = document.getElementById("newFeature");
-    const value = input.value.trim();
-    if (!value) return;
-    currentRegion.features = [...(currentRegion.features || []), value];
-    await Api.updateRegionContent(currentRegion.id, { features: currentRegion.features });
-    renderFeatures();
-    input.value = "";
-  });
-
-  document.getElementById("addPersonForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const data = {
-      name: document.getElementById("newPersonName").value.trim(),
-      role: document.getElementById("newPersonRole").value.trim(),
-      phone: document.getElementById("newPersonPhone").value.trim(),
-      address: document.getElementById("newPersonAddress").value.trim(),
-      details: document.getElementById("newPersonDetails").value.trim(),
-    };
-    if (!data.name) return;
-    if (editingPersonId) {
-      await Api.updatePerson(editingPersonId, data);
-      editingPersonId = null;
-      e.target.querySelector("button[type=submit]").textContent = "Add contact";
-    } else {
-      await Api.addPerson(currentRegion.id, data);
-    }
-    e.target.reset();
-    loadPeople();
-  });
-
-  document.getElementById("deleteRegionBtn").addEventListener("click", async () => {
-    if (!confirm(`"${E(regionName(currentRegion))}" Delete permanently? This cannot be undone.`)) return;
-    await Api.deleteRegion(currentRegion.id);
-    alert("Deleted.");
-    renderAdmin();
-  });
-}
-
-function renderGallery() {
-  const box = document.getElementById("galleryEditList");
-  const list = currentRegion.gallery || [];
-  box.innerHTML = list.map((url, i) => `
-    <div class="edit-row"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${E(url)}</span><button class="remove-btn" data-i="${i}">✕</button></div>
-  `).join("");
-  box.querySelectorAll(".remove-btn").forEach(btn => btn.addEventListener("click", async () => {
-    const newList = [...currentRegion.gallery]; newList.splice(Number(btn.dataset.i), 1);
-    currentRegion.gallery = newList;
-    await Api.updateRegionContent(currentRegion.id, { gallery: newList });
-    renderGallery();
-  }));
-}
-
-function renderSpots() {
-  const box = document.getElementById("spotsEditList");
-  const list = currentRegion.spots || [];
-  box.innerHTML = list.map((s, i) => `
-    <div class="edit-row"><span><strong>${E(s.name)}</strong>${s.description ? " — " + E(s.description) : ""}</span><button class="remove-btn" data-i="${i}">✕</button></div>
-  `).join("");
-  box.querySelectorAll(".remove-btn").forEach(btn => btn.addEventListener("click", async () => {
-    const newList = [...currentRegion.spots]; newList.splice(Number(btn.dataset.i), 1);
-    currentRegion.spots = newList;
-    await Api.updateRegionContent(currentRegion.id, { spots: newList });
-    renderSpots();
-  }));
-}
-
-function renderFeatures() {
-  const box = document.getElementById("featuresEditList");
-  const list = currentRegion.features || [];
-  box.innerHTML = list.map((f, i) => `
-    <div class="edit-row"><span>${E(f)}</span><button class="remove-btn" data-i="${i}">✕</button></div>
-  `).join("");
-  box.querySelectorAll(".remove-btn").forEach(btn => btn.addEventListener("click", async () => {
-    const newList = [...currentRegion.features]; newList.splice(Number(btn.dataset.i), 1);
-    currentRegion.features = newList;
-    await Api.updateRegionContent(currentRegion.id, { features: newList });
-    renderFeatures();
-  }));
-}
-
-async function loadPeople() {
-  const box = document.getElementById("peopleEditList");
-  box.innerHTML = `<p class="empty-note">Loading...</p>`;
-  const people = await Api.getPeople(currentRegion.id);
-  box.innerHTML = people.length ? "" : `<p class="empty-note">No contacts yet.</p>`;
-  people.forEach(p => {
-    box.appendChild(el(`
-      <div class="edit-row">
-        <span><strong>${E(p.name)}</strong>${p.role ? " — " + E(p.role) : ""}${p.phone ? " · " + E(p.phone) : ""}</span>
-        <span><button class="edit-btn" data-id="${p.id}" title="Edit">✎</button> <button class="remove-btn" data-id="${p.id}" title="Delete">✕</button></span>
-      </div>
-    `));
-  });
-  box.querySelectorAll(".remove-btn").forEach(btn => btn.addEventListener("click", async () => {
-    if (!confirm("Delete this contact?")) return;
-    await Api.deletePerson(btn.dataset.id);
-    loadPeople();
-  }));
-  box.querySelectorAll(".edit-btn").forEach(btn => btn.addEventListener("click", () => {
-    const person = people.find(p => p.id === btn.dataset.id);
-    if (!person) return;
-    editingPersonId = person.id;
-    document.getElementById("newPersonName").value = person.name || "";
-    document.getElementById("newPersonRole").value = person.role || "";
-    document.getElementById("newPersonPhone").value = person.phone || "";
-    document.getElementById("newPersonAddress").value = person.address || "";
-    document.getElementById("newPersonDetails").value = person.details || "";
-    document.getElementById("addPersonForm").querySelector("button[type=submit]").textContent = "Update";
-    document.getElementById("addPersonForm").scrollIntoView({ behavior: "smooth", block: "center" });
-  }));
-}
-
-// ---------------------------------------------------------------------------
-// ১০) বুট
-// ---------------------------------------------------------------------------
 async function boot(){
  try{db=await new Promise((resolve,reject)=>{let r=indexedDB.open('jomindarBook',1);r.onupgradeneeded=()=>r.result.createObjectStore('data');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}catch{storage=false}
  await initBackend()
@@ -1517,6 +885,6 @@ async function boot(){
  await loadUser()
  await renderRoute()
 }
-await boot().catch(e=>{console.error(e);page('Could not load','<p>Check your connection and storage, then reopen.</p>')})
+await boot().catch(e=>{console.error(e);page('Could not load',{message:'Check your connection and storage, then reopen.'})})
 
 }
