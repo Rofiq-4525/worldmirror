@@ -1,0 +1,28 @@
+main.cs :global(.wnTopics){padding-inline:24px}
+.csGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.csTile{display:block;width:100%;border-radius:13px;overflow:hidden;background:#fff;border:1px solid #dce3e9;text-align:left;color:#162f4c;height:100%}
+.csPic{display:block;position:relative;overflow:hidden;aspect-ratio:1.75}
+.csPic :global(.lbArt){position:absolute;bottom:-5%;border-radius:0;box-shadow:none}
+.csHero .csPic{aspect-ratio:3.2}
+.csHero .csPic :global(.lbArt){bottom:-30%}
+.csCaption{display:flex;flex-direction:column;padding:10px 11px;gap:4px}
+.cs small,.csNote,.csCaption em,.csContinue span{font:12px/1.4 Arial;color:#64778b}
+.cs small{color:#277164;font-weight:600}
+.csCaption b{font:600 17px/1.36 Hind}
+.csHero .csCaption{display:grid;grid-template-columns:1fr auto;align-items:center;padding:11px 15px}
+.csHero .csCaption b{font-size:22px;grid-column:1/-1}
+.csHero em{grid-column:2;grid-row:1}
+.cs h2{font:600 17px/1.35 Arial,Hind;margin:17px 0 10px}
+.cs h1{font:700 25px/1.3 Hind;margin:18px 0 3px}
+.csNote{margin:13px 0}
+.csBody{background:white;border:1px solid #dce3e9;padding:15px;border-radius:14px}
+.csBody h2{font:600 21px/1.4 Hind;margin:10px 0}
+.csBody p{font:400 17px/1.65 Hind;margin:7px 0}
+.csTask,.csContinue,.csAnswer{background:#f1f5f8;border-radius:10px;padding:12px;margin:10px 0}
+.csTask p{margin:2px 0}
+.csMain,.csLink,.csContinue,.csAnswer{display:block;width:100%;padding:12px;border-radius:10px;font:600 14px/1.4 Arial,Hind;color:#214870}
+.csMain{background:#183e68;color:white}
+.csLink{padding-bottom:0}
+.csContinue,.csAnswer{font:600 17px/1.4 Hind;text-align:left}
+.csContinue{display:flex;justify-content:space-between;align-items:center}
+.csAnswer:disabled{opacity:1}

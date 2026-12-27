@@ -63,3 +63,7 @@ Community, Profile, Post ও Article React এবং TypeScript-এ নেওয়
 ## Phase 2F · ২০২৬-১২-২৭
 
 Library, E-books, Magazines ও Reader React এবং TypeScript-এ সরানো হয়েছে। tests/phase2f.cjs-এ বাংলা সার্চ, লেখক, ক্যাটাগরি, পুরোনো লিংক, পৃষ্ঠা পরিবর্তন, সেভ ও বই শেষ করার পরীক্ষা আছে।
+
+## Phase 2G · ২০২৬-১২-২৭
+
+Courses, Lessons ও Quiz এখন React ও TypeScript-এ চলে। আগের ডেটা ও সেভের ফরম্যাট বজায় আছে। tests/phase2g.cjs সার্চ, বুকমার্ক, অগ্রগতি, Library লিংক, পুনরায় কুইজ দেওয়া এবং সেরা স্কোর পরীক্ষা করে।

@@ -400,87 +400,21 @@ function wmLibrary(id){
  })
 }
 
-let csMode=0,csQ='',csData,csRun=null
-
-const csVisits=new Set()
 function showCourses(route,id){
- const {wmCourses}=wmData.courses
- const {wmBooks}=wmData.library || {}
- const root=document.createElement('main');root.className='wNews lb cs';appRoot.replaceChildren(root)
- const quiz=route==='quiz',key=quiz?'quiz':'study',i=/^[0-4]$/.test(id)?+id:-1
- const state=n=>csData[n]??={done:[],page:0}
- const save=()=>{try{vault.write('courses',csData)}catch{root.querySelector('.csNote').textContent='Session only'}}
- const art=n=>{const j=wmCourses[n][0];return '<span aria-hidden="true" class="csPic"><span class="lbArt" style="--x:'+j%3*50+'%;--y:'+Math.floor(j/3)*50+'%"></span></span>'}
- const go=path=>{navigate('#/'+path);csVisits.add(entry.key)}
- const tabs=(arr,index,k)=>arr.map((t,j)=>'<button data-'+k+'="'+j+'" aria-pressed="'+(index===j)+'">'+t+'</button>').join('')
- document.title=(i>=0?wmCourses[i][1]:quiz?'Quiz':'Courses')+' — WorldMirror'
- if(i<0){
-  root.innerHTML='<div class="wnNav"><nav class="wnTone" aria-label="Learning">'+tabs(['Courses','Quiz'],+quiz,'mode')+'</nav><nav class="wnTopics">'+tabs(['Explore','My Courses','Saved'],csMode,'tab')+'</nav></div><div class="lbFind">'+icon(1)+'<input type="search" placeholder="Search courses or topics" aria-label="Search courses"></div><div class="csList"></div><p class="csNote">Preview · Sample lessons and quizzes</p>'
-  const input=root.querySelector('input'),list=root.querySelector('.csList')
-  function paint(){
-   const ids=wmCourses.map((_,j)=>j).filter(j=>(!csMode||(csMode===1?(state(j).started||(quiz&&state(j).score!=null)):state(j).saved))&&norm(wmCourses[j].slice(1,3).join(' ')).includes(norm(csQ)))
-   const active=ids.filter(j=>state(j).started&&state(j).done.length<2).sort((a,b)=>state(b).time-state(a).time)[0]
-   const tile=j=>{
-    const [,title,cat]=wmCourses[j],st=state(j)
-    const line=quiz?(st.score==null?'2 questions':'Best score · '+st.score+'/2'):st.started?(st.done.length===2?'Completed':st.done.length+' of 2 lessons'):'2 lessons · 1 quiz'
-    return '<button class="csTile" data-course="'+j+'">'+art(j)+'<span class="csCaption"><small>'+cat+'</small><b>'+title+'</b><em>'+line+'</em></span></button>'
-   }
-   list.innerHTML=(!quiz&&!csMode&&!csQ&&active!=null?'<h2>Continue Learning</h2><button class="csContinue" data-course="'+active+'">'+wmCourses[active][1]+' <span>Lesson '+(state(active).page+1)+' →</span></button>':'')+
-   (ids.length?'<h2>'+(csQ?'Search results':csMode?['','My Courses','Saved'][csMode]:quiz?'Practice Quizzes':'Featured Course')+'</h2>'+(!csMode&&!quiz&&!csQ?'<div class="csHero">'+tile(ids.shift())+'</div><h2>More Courses</h2>':'')+'<div class="csGrid">'+ids.map(tile).join('')+'</div>':'<div class="wnEmpty">'+(csQ?'No matching courses.':csMode===1?'Start a lesson to see it here.':'Save a course to find it here.')+'<br><button data-tab="0">Explore courses</button></div>')
-  }
-  input.value=csQ;input.oninput=()=>{csQ=input.value;paint()}
-  root.onclick=e=>{const d=e.target.closest('button')?.dataset;if(!d)return
-   if(d.mode!==undefined&&+d.mode!==+quiz){csQ='';csMode=0;navigate(+d.mode?'#/quiz':'#/study')}
-   if(d.tab!==undefined){csMode=+d.tab;csQ='';showCourses(route);scrollTo(0,0)}
-   if(d.course!==undefined){csRun=null;go(key+'/'+d.course)}
-  }
-  paint();return
- }
- const [book,title,cat,...lessons]=wmCourses[i],st=state(i)
- function render(){
-  const p=st.page,l=lessons[p]
-  root.innerHTML='<div class="wnTools"><button data-cs="back">← '+(quiz?'Quiz':'Courses')+'</button><button data-cs="save">'+(st.saved?'Saved ✓':'Save')+'</button></div><h1>'+title+'</h1><div class="csNote">'+cat+' · Sample '+(quiz?'quiz':'course')+'</div><div class="csBody"></div>'
-  const body=root.querySelector('.csBody')
-  if(quiz){
-   if(csRun?.id!==i)csRun={id:i,q:0,answers:[]}
-   const {q,answers}=csRun
-   if(q===2){body.innerHTML='<h2>Score · '+answers.filter((v,n)=>v===lessons[n][5]).length+' / 2</h2><button class="csMain" data-cs="retry">Try again</button><button class="csLink" data-nav="study/'+i+'">Review lessons →</button>';return}
-   const item=lessons[q],picked=answers[q]
-   body.innerHTML='<small>Question '+(q+1)+' of 2</small><h2>'+item[3]+'</h2>'+item[4].map((v,n)=>'<button class="csAnswer" data-answer="'+n+'" '+(picked!==undefined?'disabled':'')+'>'+v+(picked!==undefined&&item[5]===n?' ✓':picked===n?' ✗':'')+'</button>').join('')+(picked===undefined?'':'<p>'+(picked===item[5]?'সঠিক উত্তর।':'সঠিক উত্তর — '+item[4][item[5]])+'</p><button data-cs="next" class="csMain">'+(q?'See score':'Next question →')+'</button>')
-   return
-  }
-  body.innerHTML='<div class="cmTags">'+tabs(lessons.map((_,n)=>'Lesson '+(n+1)+(st.done.includes(n)?' ✓':'')),p,'lesson')+'</div><h2>'+l[0]+'</h2><p>'+l[1]+'</p><div class="csTask"><small>Practice</small><p>'+l[2]+'</p></div><button class="csMain" data-cs="complete">'+(st.done.includes(1-p)?'Finish & take quiz':'Complete & continue →')+'</button>' +(wmBooks?.[book] && wmData.community ? '<button class="csLink" data-nav="library/'+book+'">Library · '+wmBooks[book][0]+' →</button>' : '')
- }
- function track(){st.started=true;st.time=Date.now();save()}
- if(!quiz)track()
- root.onclick=e=>{
-  const d=e.target.closest('button')?.dataset;if(!d||d.nav!==undefined)return
-  if(d.cs==='back'){if(csVisits.has(entry.key))history.back();else navigate('#/'+key);return}
-  if(d.cs==='save')st.saved=!st.saved
-  if(d.lesson!==undefined){st.page=+d.lesson;track()}
-  if(d.cs==='complete'){
-   if(!st.done.includes(st.page))st.done.push(st.page)
-   if(st.done.length===2){save();csRun=null;navigate('#/quiz/'+i);return}
-   st.page=1-st.page;track()
-  }
-  if(d.answer!==undefined)csRun.answers[csRun.q]=+d.answer
-  if(d.cs==='next'&&++csRun.q===2){
-    const score=csRun.answers.filter((v,n)=>v===lessons[n][5]).length
-    st.score=Math.max(st.score||0,score)
-    const {quiz,lessons:ids}=courses[i]
-    ;(st.attempts??=[]).push({id:crypto.randomUUID(),quiz,score,time:Date.now(),
-      answers:Object.fromEntries(ids.map((lesson,n)=>[lesson,csRun.answers[n]]))})
-   }
-  if(d.cs==='retry')csRun=null
-  save();render();if(d.cs!=='save'&&d.answer===undefined)scrollTo(0,0)
- }
- render()
+ shell.courses.show(appRoot,{
+  quiz:route==='quiz',index:id===undefined?undefined:Number(id),entryKey:entry.key,
+  rows:wmData.courses.wmCourses,registry:courses,normalize:norm,
+  titles:wmData.community?wmData.library?.wmBooks.map(book=>book?.[0]):undefined,
+  open(path){navigate('#/'+path);return entry.key},
+  save:value=>vault.write('courses',value)
+ })
 }
 
 function unavailable(route){
   page('Content unavailable','<button class="light" data-nav="'+route+'">Back</button>')
 }
 async function drawRoute() {
+  shell.courses.clear()
   shell.library.clear()
   shell.community.clear()
   shell.news.clear()
@@ -1035,11 +969,7 @@ async function loadUser(){
  shell.news.reset(vault.read('news',[]))
  shell.community.reset(vault.read('community',{authors:[0,1],topics:[],likes:[],saved:[],comments:{},own:[]}))
  shell.library.reset(vault.read('reading',{saved:[],pages:{},last:[]}))
- csData=vault.read('courses',{})
- csRun=null
- csMode=0
- csQ=''
- csVisits.clear()
+ shell.courses.reset(vault.read('courses',{}))
  let savedPlaces
  if(cloud()&&me){
  admin=(await me.getIdTokenResult()).claims.admin===true

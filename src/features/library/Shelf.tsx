@@ -1,3 +1,4 @@
+import {CatalogSearch} from '../../components/CatalogSearch'
 import {useState} from 'react'
 import {Button} from '../../components/Controls'
 import {Cover,css} from './Cover'
@@ -41,14 +42,8 @@ export function Shelf({books,reading,initial,remember,normalize,open}:Props) {
           aria-pressed={tab===i} onClick={()=>change({tab:i},true)}>{label}</Button>)}
       </nav>
     </div>
-    <div className="lbFind">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-        strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
-        <path d="M17 17l5 5M19 11a8 8 0 1 1-16 0 8 8 0 1 1 16 0" />
-      </svg>
-      <input type="search" placeholder="Search by title or author" aria-label="Search library"
-        value={query} onChange={event=>change({query:event.target.value})} />
-    </div>
+    <CatalogSearch label="Search library" placeholder="Search by title or author"
+      value={query} onChange={query=>change({query})} />
     <div className={css('lbResults')}>
       {choices.length>0 && <div className="cmTags">
         {choices.map(value=><Button key={value} data-choice={value} aria-pressed={choice===value}
