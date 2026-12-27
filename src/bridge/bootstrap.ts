@@ -1,3 +1,4 @@
+import {remote} from './remote'
 import type {ShellBridge} from './shell'
 type Dataset = Record<string, unknown>
 type DataReader = (name: string) => Promise<Dataset>
@@ -85,6 +86,7 @@ export async function prepareWorldMirror(signal: AbortSignal) {
   ]);
   if (signal.aborted) return;
   const data = Object.fromEntries(entries);
+  if(process.env.NEXT_PUBLIC_WM_REMOTE==='true')Object.assign(data,{remote})
   const media = data.media as Record<string,string>;
   function resolveMedia(key: string) {
     if (!Object.hasOwn(media, key) || !media[key]) throw Error("Missing media.json key " + key);

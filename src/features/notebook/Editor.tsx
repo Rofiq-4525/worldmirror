@@ -4,6 +4,7 @@ import styles from './Notebook.module.css'
 
 export type Note={id:string,place:string,date:string,body:string,photo:string}
 export type EditorProps={
+  textOnly?:boolean
   note?:Note
   place:string
   requiresUpload:()=>boolean
@@ -16,7 +17,7 @@ function today() {
   return date.toISOString().slice(0,10)
 }
 
-export function Editor({note,place,requiresUpload,save,done}:EditorProps) {
+export function Editor({textOnly,note,place,requiresUpload,save,done}:EditorProps) {
   const [photo,setPhoto]=useState(note?.photo || '')
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
@@ -66,10 +67,10 @@ export function Editor({note,place,requiresUpload,save,done}:EditorProps) {
     <label>Place or area<input id="place" name="place" required maxLength={150} defaultValue={note?.place || place}/></label>
     <label>Date<input type="date" id="date" name="date" required defaultValue={note?.date || today()}/></label>
     <label>Experience<textarea id="body" name="body" rows={5} maxLength={12000} required defaultValue={note?.body || ''}/></label>
-    <label>Add photo<input id="file" type="file" accept="image/*" ref={file} onChange={e=>{
+    {textOnly?<p>Only text notes sync in this preview.</p>:<label>Add photo<input id="file" type="file" accept="image/*" ref={file} onChange={e=>{
       const image=e.target.files?.[0]
       if (image) void select(image)
-    }}/></label>
+    }}/></label>}
     <img className={'photo '+styles.photo} id="preview" alt="" src={photo || undefined}/>
     <button type="button" id="clear" hidden={!photo} onClick={()=>select()}>Remove photo</button>
     <p id="error" className="warn" role="alert">{error}</p>

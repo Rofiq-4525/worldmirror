@@ -4,6 +4,16 @@ import {resolveLink,stableLink,courses} from './identity.js'
 
 export async function start(wmData,readData,shell){
 const vault=createStorage(local)
+const remote=wmData.remote
+const channel=remote && typeof BroadcastChannel!=='undefined'?new BroadcastChannel('wm-auth'):null
+function reloadAccount(path){
+ channel?.postMessage('changed')
+ document.documentElement.style.visibility='hidden'
+ history.replaceState(null,'','#/'+path)
+ location.reload()
+}
+if(channel)channel.onmessage=()=>{history.replaceState(null,'','#/');document.documentElement.style.visibility='hidden';location.reload()}
+if(remote)window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()})
 
 // ---------------------------------------------------------------------------
 // ১) এখানে তোমার Firebase কনফিগ বসাও (প্রস্তুত হলে)
@@ -184,7 +194,7 @@ const appRoot = document.getElementById("app");
 function parseHash() {
   const hash = location.hash.replace(/^#\/?/, "");
   const parts = hash.split("/").filter(Boolean);
-  if(['book','account','write','district','atlas','quiz','study','world-news','community','library'].includes(parts[0]))return {route:parts[0],id:parts[1]};
+  if(['book','account','reset','expired','write','district','atlas','quiz','study','world-news','community','library'].includes(parts[0]))return {route:parts[0],id:parts[1]};
   if (parts.length === 0) return { route: "home" };
   if (parts[0] === "admin") return { route: "admin" };
   if (parts[0] === "search") return { route: "search" };
@@ -439,10 +449,15 @@ async function drawRoute() {
   if(route==='community')return community(id)
   if(route==='world-news')return worldNews(id)
   if(route==='book')return book()
+  if(remote&&route==='reset'&&me)return shell.account.access(accountHost('New password'),{
+    reset:true,signup:false,notice:'Choose a new password.',toggle:()=>navigate('#/account'),
+    async authenticate({password}){await remote('password',{expected:uid(),password});reloadAccount('account')}
+  })
+  if(route==='expired'||route==='reset')return page('Link expired',{message:'Request a fresh link in this browser.',path:'account',label:'Account'})
   if(route==='account')return account()
   if(route==='district')return district()
   if(route==='write')return write(id)
-  if(route==='admin'&&cloud()&&!admin)return page('Admin panel',{message:'Admin access required.',path:'account',label:'Account'})
+  if(route==='admin'&&(remote||cloud())&&!admin)return page('Admin panel',{message:'Admin access required.',path:'account',label:'Account'})
   if (route === "home") return renderHome();
   if (route === "invalid-region") return page('Invalid region link',{path:'',label:'Home'})
   if (route === "region") return renderRegionPage(id);
@@ -721,7 +736,7 @@ async function digest(p,s){
 }
 const uid=()=>me?.uid||'guest', cloud=()=>backend==='firebase', doc=(...p)=>fb.doc(fb.db,...p)
 async function loadUser(){
- vault.use(me?(cloud()?'auth':'demo'):'guest',me?.uid)
+ vault.use(me?((remote||cloud())?'auth':'demo'):'guest',me?.uid)
  applyCountry(vault.country())
  shell.news.reset(vault.read('news',[]))
  shell.community.reset(vault.read('community',{authors:[0,1],topics:[],likes:[],saved:[],comments:{},own:[]}))
@@ -733,9 +748,9 @@ async function loadUser(){
  let info=await fb.getDoc(doc('users',uid()));savedPlaces=info.data()?.places;myDistrict=info.data()?.district||''
  notes=(await fb.getDocs(fb.collection(fb.db,'users',uid(),'notes'))).docs.map(d=>d.data())
  }else{
-   savedPlaces=await vault.personal('places',uid())
-   myDistrict=await vault.personal('district',uid())||''
-   notes=me?await vault.personal('notes',uid())||[]:[]
+   savedPlaces=await vault.personal('places',remote?undefined:uid())
+   myDistrict=await vault.personal('district',remote?undefined:uid())||''
+   notes=remote?[]:me?await vault.personal('notes',uid())||[]:[]
  }
  preferences={...districtDefaults(myDistrict),...(savedPlaces||{})}
 }
@@ -762,6 +777,7 @@ function district(){
  })
 }
 async function signOut(){
+ if(remote){await remote('logout',{expected:uid()});return reloadAccount('')}
  if(cloud())await fb.signOut(fb.auth)
  if(storage&&vault.persistent)return vault.switchTo(null,'')
  me=null
@@ -770,6 +786,11 @@ async function signOut(){
  navigate('#/')
 }
 async function authenticate(signup,next,{email,password,displayName}){
+ if(remote){
+  await remote(signup?'register':'login',{email,password,displayName})
+  if(signup)return
+  return reloadAccount(next)
+ }
  if(cloud()){
   const action=signup?fb.createUserWithEmailAndPassword:fb.signInWithEmailAndPassword
   const result=await action(fb.auth,email,password)
@@ -792,14 +813,15 @@ async function authenticate(signup,next,{email,password,displayName}){
  if(location.hash==='#/'+next)renderRoute()
  else navigate('#/'+next)
 }
-function account(signup=false,next='account'){
- const notice=cloud()?'':storage?'Accounts, photos and notes are stored in this browser only. Clearing browser data removes them. Use a separate test password.':'Storage is disabled. Your data will be lost when you close this page.'
+async function account(signup=false,next='account'){
+ if(remote&&me&&!await refreshNotes())return
+ const notice=remote?'Staging · Text notes sync across devices. Other preferences stay in this browser.':cloud()?'':storage?'Accounts, photos and notes are stored in this browser only. Clearing browser data removes them. Use a separate test password.':'Storage is disabled. Your data will be lost when you close this page.'
  if(me)return shell.account.profile(accountHost('My account'),{
   name:me.displayName||me.email,email:me.email,notice,
   district:regionName(region(myDistrict))||'Select',count:bn(notes.length),signOut
  })
  shell.account.access(accountHost(signup?'Create account':'Sign in'),{
-  signup,notice,
+  signup,notice,recover:remote?email=>remote('recover',{email}):undefined,
   toggle(){shell.account.clear();account(!signup,next)},
   authenticate:credentials=>authenticate(signup,next,credentials)
  })
@@ -814,7 +836,13 @@ function noteStore(){
   if(!me||owner!==uid())throw Error('Account changed')
   const expected=snapshot.find(item=>item.id===note.id)
   let list
-  if(cloud()){
+  if(remote){
+   const fields=remove?{}:{date:note.date,body:note.body,place:note.place}
+   const match=expected?{id:expected.id,version:expected.version}:{}
+   const result=await remote(remove?'delete':expected?'update':'create',{expected:owner,...match,...fields})
+   list=notes.filter(x=>x.id!==note.id)
+   if(!remove)list.unshift(result.note)
+  }else if(cloud()){
    list=notes.filter(x=>x.id!==note.id)
    if(!remove)list.unshift(note)
    const ref=doc('users',owner,'notes',note.id)
@@ -826,7 +854,14 @@ function noteStore(){
 }
 async function refreshNotes(){
  const serial=epochNav,owner=uid()
- const latest=cloud()?notes:await vault.personal('notes',owner)
+ let latest
+ try{
+  latest=remote?(await remote('list',{expected:owner})).notes:cloud()?notes:await vault.personal('notes',owner)
+ }catch(error){
+  if(!remote)throw error
+  if(serial===epochNav&&owner===uid())page('Notes unavailable',{message:'Check your connection.',retry:()=>renderRoute()})
+  return false
+ }
  if(serial!==epochNav||uid()!==owner)return false
  notes=latest??[]
  return true
@@ -842,7 +877,7 @@ async function write(id){
  const note=notes.find(x=>x.id===id)
  const area=region(id)||(id?.startsWith('geo-')&&atlas.has(id.slice(4))?{name_bn:atlas.get(id.slice(4)).label}:region(myDistrict))
  shell.notebook.edit(notebookHost(note?'Edit note':'New note'),{
-  note,place:area?.name_bn||'',save:noteStore(),requiresUpload:()=>cloud(),
+  note,place:area?.name_bn||'',save:noteStore(),textOnly:!!remote,requiresUpload:()=>cloud(),
   done:()=>navigate('#/book')
  })
 }
@@ -886,9 +921,12 @@ function renderAdmin(){
 
 async function boot(){
  try{db=await new Promise((resolve,reject)=>{let r=indexedDB.open('jomindarBook',1);r.onupgradeneeded=()=>r.result.createObjectStore('data');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}catch{storage=false}
- await initBackend()
- if(IS_CONFIGURED&&!cloud())throw Error('Firebase unavailable')
- if(cloud()){
+ if(!remote)await initBackend()
+ if(!remote&&IS_CONFIGURED&&!cloud())throw Error('Firebase unavailable')
+ if(remote){
+  me=(await remote()).user
+  if(me&&['#/reset','#/account'].includes(location.hash))channel?.postMessage('changed')
+ }else if(cloud()){
  await fb.auth.authStateReady();me=fb.auth.currentUser
  for(let d of (await fb.getDocs(fb.collection(fb.db,'edits'))).docs)changes[d.id]=d.data().value
  }else{me=await vault.session();changes=await vault.publicEdits()||{}}

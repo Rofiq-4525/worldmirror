@@ -35,7 +35,7 @@ function Diary({notes,remove}:{notes:Note[],remove:Remove}) {
         <button className="light" data-nav={'write/'+note.id}>Edit</button>
         <button className="warn" data-del={note.id} disabled={pending} onClick={()=>discard(note)}>Delete</button>
       </div>
-    </article>) : <div className="panel">Write your first travel story. You can also add a photo of your area.</div>}
+    </article>) : <div className="panel">Write your first travel story.{process.env.NEXT_PUBLIC_WM_REMOTE!=='true'&&' You can also add a photo of your area.'}</div>}
   </>
 }
 

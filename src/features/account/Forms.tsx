@@ -4,6 +4,8 @@ import styles from './Account.module.css'
 type Credentials={email:string,password:string,displayName?:string}
 export type AccessProps={
   signup:boolean
+  reset?:boolean
+  recover?:(email:string)=>Promise<void>
   notice:string
   toggle:()=>void
   authenticate:(credentials:Credentials)=>Promise<void>
@@ -35,26 +37,34 @@ function useAction() {
   return {pending,error,run}
 }
 
-export function Access({signup,notice,toggle,authenticate}:AccessProps) {
+export function Access({signup,reset,recover,notice,toggle,authenticate}:AccessProps) {
   const {pending,error,run}=useAction()
+  const [forgot,setForgot]=useState(false)
+  const [sent,setSent]=useState(false)
+  if(sent)return <section className="panel" role="status">Check your email and open the link in this browser. <button type="button" onClick={toggle}>Back</button></section>
   function submit(event:FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const data=new FormData(event.currentTarget)
-    void run(()=>authenticate({
+    if(forgot&&recover){
+      void run(async()=>{await recover(String(data.get('email')).trim());setSent(true)})
+      return
+    }
+    void run(async()=>{await authenticate({
       email:String(data.get('email')).trim().toLowerCase(),
       password:String(data.get('pass')),
       displayName:signup ? String(data.get('nick')).trim() : undefined
-    }))
+    });if(signup&&recover)setSent(true)})
   }
   return <form className="panel" onSubmit={submit}>
     {signup && <label>Name<input name="nick" required maxLength={60}/></label>}
-    <label>Email<input type="email" name="email" required autoComplete="email"/></label>
-    <label>Password<input type="password" name="pass" required minLength={6} placeholder="At least 6 characters" autoComplete={signup?'new-password':'current-password'}/></label>
+    {!reset&&<label>Email<input type="email" name="email" required autoComplete="email"/></label>}
+    {!forgot&&<label>Password<input type="password" name="pass" required minLength={reset||signup&&recover?10:6} placeholder={reset||signup&&recover?'At least 10 characters':'At least 6 characters'} autoComplete={signup||reset?'new-password':'current-password'}/></label>}
     <p className="warn" id="error" role="alert">{error}</p>
     <div className="line">
-      <button className="solid" id="submit" disabled={pending}>{signup?'Register':'Sign in'}</button>
-      <button type="button" id="switch" disabled={pending} onClick={toggle}>{signup?'Sign in':'Create an account'}</button>
+      <button className="solid" id="submit" disabled={pending}>{forgot?'Send reset link':reset?'Save password':signup?'Register':'Sign in'}</button>
+      <button type="button" id="switch" disabled={pending} onClick={forgot?()=>setForgot(false):toggle}>{reset?'Cancel':signup||forgot?'Sign in':'Create an account'}</button>
     </div>
+    {recover&&!signup&&!forgot&&<button type="button" disabled={pending} onClick={()=>setForgot(true)}>Forgot password?</button>}
     <p className={styles.notice}>{notice}</p>
   </form>
 }

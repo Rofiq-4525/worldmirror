@@ -12,7 +12,7 @@ test('all three stages retain local demo storage',()=>{
   assert.throws(()=>environment({NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY:'dummy'}))
 })
 
-test('static export contains the Next shell and unchanged assets only',()=>{
+test('browser fixture contains the Next shell and unchanged assets only',()=>{
   const html=readFileSync('out/index.html','utf8')
   assert.match(html, /_next\/static/)
   assert.match(html, /id="loading"/)
@@ -26,4 +26,13 @@ test('static export contains the Next shell and unchanged assets only',()=>{
     assert.deepEqual(readFileSync('out/'+file),readFileSync(file))
   }
   for(const file of ['.env','AGENTS.md','tests','docs','core/migration.js','core/transfer.js','scripts/transfer.mjs'])assert.equal(existsSync('out/'+file),false)
+})
+
+test('remote storage is isolated to the configured develop preview',()=>{
+  const env={VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'develop',
+    WM_SITE_URL:'https://worldmirror-git-develop-mohammad-rofiq.vercel.app',
+    WM_SUPABASE_URL:'https://fixture.supabase.co',WM_SUPABASE_PUBLISHABLE_KEY:'sb_publishable_fixture'}
+  assert.equal(environment(env).remoteWrites,true)
+  for(const change of [{VERCEL_ENV:'production'},{VERCEL_GIT_COMMIT_REF:'main'},
+    {WM_SUPABASE_URL:''},{WM_SUPABASE_PUBLISHABLE_KEY:'secret'}])assert.throws(()=>environment({...env,...change}))
 })

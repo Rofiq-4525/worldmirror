@@ -1,4 +1,4 @@
-# WorldMirror · Batch 1
+# WorldMirror · Batch 2
 
 এই কপিতে Next.js App Router, React ও TypeScript strict দিয়ে অ্যাপ চালু হয়। Home, Atlas, এলাকার পেজ, World News, Community, Library, Courses, Quiz, Notebook, Account, My District, Search ও Admin React-এ চলে। পুরোনো ইঞ্জিন রাউটিং, ব্রাউজারের ইতিহাস, ডেমো সেশন ও ডেটা সংরক্ষণ চালায়। এই সংস্করণ ডেমো পরীক্ষার জন্য।
 
@@ -39,8 +39,8 @@ Windows-এ পরীক্ষাগুলো ডিফল্টভাবে Mic
 - src/features/account/ সাইন ইন, নিবন্ধন, প্রোফাইল, সাইন আউট ও জেলা নির্বাচন দেখায়। ডেমো অ্যাকাউন্ট এই ব্রাউজার ও সাইটের ঠিকানায় সীমিত। পরীক্ষার জন্য আলাদা পাসওয়ার্ড ব্যবহার করো।
 - [প্রকল্পের কাঠামো](docs/PROJECT_ARCHITECTURE.md) ও [মাইগ্রেশন পরিকল্পনা](docs/MIGRATION_PLAN.md) দেখো।
 - core/base.css, fonts, registry এবং data ফাইলগুলোর উৎস আগের পথেই আছে। public/core এবং public/data build-এর সময় কপি হয়। সেখানে সরাসরি সম্পাদনা কোরো না।
-- vercel.json স্থির export-এর জন্য out ব্যবহার করে। API ও Supabase চালুর আগে static export সরিয়ে Next.js server runtime ও পরিবেশভিত্তিক প্রবেশাধিকার যাচাই করতে হবে।
-- VERCEL_ENV থাকলে সেটিই প্রাধান্য পায়। স্থানীয় WM_STAGE মান development, preview বা production। তিনটিতেই ব্যক্তিগত তথ্য কেবল স্থানীয় ডেমো স্টোরেজে থাকে। ডেটাবেস সংযোগ চালু হয়নি।
+- Next.js সার্ভার API ও ইমেইল callback চালায়। out/ শুধু স্থানীয় পরীক্ষার জন্য। এটি প্রকাশ কোরো না।
+- develop Preview-তে তিনটি নির্ধারিত ভেরিয়েবল থাকলে Supabase পরিচয় ও ব্যক্তিগত টেক্সট নোট চালু হয়। অন্যথায় স্থানীয় ডেমো। [সেটআপ, পরীক্ষা ও পুনরুদ্ধার](docs/STAGING.md) দেখো।
 
 ## পুরোনো লিংক
 
