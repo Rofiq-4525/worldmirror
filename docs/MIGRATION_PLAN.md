@@ -140,3 +140,9 @@ src/features/library/ ফোল্ডারে Shelf, Cover, Reader ও পা�
 src/features/courses/ কোর্স ও কুইজ দেখায়। core/engine.js আগের #/study ও #/quiz লিংক, সংখ্যাভিত্তিক ও স্থায়ী আইডি এবং অ্যাকাউন্টভিত্তিক ব্রাউজার স্টোরেজের সংযোগ রাখে। অন্য ডিভাইসে অগ্রগতি সিঙ্ক হয় না।
 
 যাচাই করতে npm run typecheck, npm run build ও npm test চালাও। প্রয়োজন হলে develop-এ Phase 2G কমিট revert করে Preview পরীক্ষা করো। ব্রাউজারের সেভ মুছতে হবে না।
+
+## Phase 2H · ২০২৬-১২-২৭
+
+core/engine.js সাইন-ইন, #/book ও #/write রাউট, এলাকার নাম, সার্চ এবং অ্যাকাউন্টভিত্তিক স্টোরেজ পরিচালনা করে। src/features/notebook/ কেবল নির্দিষ্ট কনটেইনারে React চালায়। স্টোরেজের পুরোনো কী ও নোটের আইডি বহাল আছে। ডেমোতে ছবি স্থানীয়। সার্ভারভিত্তিক অনুমতি ও সিঙ্ক ভবিষ্যৎ কাজ।
+
+npm run typecheck, npm run build ও npm test দিয়ে যাচাই করো। প্রয়োজন হলে develop-এ Phase 2H কমিট revert করে Preview যাচাই করো। সংরক্ষিত নোট মুছতে হবে না।

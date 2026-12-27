@@ -414,6 +414,7 @@ function unavailable(route){
   page('Content unavailable','<button class="light" data-nav="'+route+'">Back</button>')
 }
 async function drawRoute() {
+  shell.notebook.clear()
   shell.courses.clear()
   shell.library.clear()
   shell.community.clear()
@@ -1006,31 +1007,36 @@ function account(signup=false,next='account'){
  await loadUser();if(location.hash==='#/'+next)renderRoute();else navigate('#/'+next)
  }catch(err){$('#error').textContent=typeof err==='string'?err:'Check your connection or account details.';$('#submit').disabled=false}}
 }
-async function saveNote(n,remove=false){
- const list=notes.filter(x=>x.id!==n.id);if(!remove)list.unshift(n)
- if(cloud()){let ref=doc('users',uid(),'notes',n.id);if(remove)await fb.deleteDoc(ref);else await fb.setDoc(ref,n)}
- else await vault.savePersonal('notes',list)
- notes=list
+function notebookHost(title){
+ page(title,'<div data-notebook></div>')
+ return appRoot.querySelector('[data-notebook]')
+}
+function noteStore(){
+ const owner=uid()
+ return async (note,remove=false)=>{
+  if(!me||owner!==uid())throw Error('Account changed')
+  const list=notes.filter(x=>x.id!==note.id)
+  if(!remove)list.unshift(note)
+  if(cloud()){
+   const ref=doc('users',owner,'notes',note.id)
+   if(remove)await fb.deleteDoc(ref)
+   else await fb.setDoc(ref,note)
+  }else await vault.savePersonal('notes',list)
+  if(owner===uid())notes=list
+ }
 }
 function book(){
  if(!me)return account(false,'book')
- page('My travel diary',`<button class="solid" data-nav="write">＋ New note</button>`+ (notes.length?[...notes].sort((a,b)=>b.date.localeCompare(a.date)).map(n=>`<article class="panel"><div class="line"><h3>${E(n.place)}</h3><small>${new Date(n.date+'T00:00').toLocaleDateString('en-US',{dateStyle:'long'})}</small></div>${n.photo?`<img class="photo" alt="Travel photo" src="${E(n.photo)}">`:''}<p>${E(n.body)}</p><div class="line"><button class="light" data-nav="write/${n.id}">Edit</button><button class="warn" data-del="${n.id}">Delete</button></div></article>`).join(''):'<div class="panel">Write your first travel story. You can also add a photo of your area.</div>'))
- document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(confirm('Delete this note?')){await saveNote({id:b.dataset.del},true);book()}})
+ shell.notebook.list(notebookHost('My travel diary'),notes,noteStore())
 }
 function write(id){
  if(!me)return account(false,'write/'+(id||''))
- let n=notes.find(x=>x.id===id),photo=n?.photo||'',r=region(id)||(id?.startsWith('geo-')&&atlas.has(id.slice(4))?{name_bn:atlas.get(id.slice(4)).label}:region(myDistrict)),now=new Date();now.setMinutes(now.getMinutes()-now.getTimezoneOffset())
- page(n?'Edit note':'New note',`<form class="panel"><label>Place or area<input id="place" required maxlength="150" value="${E(n?.place||r?.name_bn||'')}"></label><label>Date<input type="date" id="date" required value="${n?.date||now.toISOString().slice(0,10)}"></label><label>Experience<textarea id="body" rows="5" maxlength="12000" required>${E(n?.body||'').replaceAll('<br>','\n')}</textarea></label><label>Add photo<input id="file" type="file" accept="image/*"></label><img class="photo" id="preview"><button type="button" id="clear">Remove photo</button><p id="error" class="warn"></p><div class="line"><button id="save" class="solid">Save</button><button type="button" data-nav="book">Cancel</button></div></form>`)
- function show(){let img=$('#preview');if(photo)img.src=photo;else img.removeAttribute('src');$('#clear').hidden=!photo}show()
- $('#clear').onclick=()=>{photo='';$('#file').value='';show()}
- $('#file').onchange=async e=>{let f=e.target.files[0];if(!f)return;$('#save').disabled=true
- try{let im=await createImageBitmap(f),c=document.createElement('canvas'),scale=Math.min(1,1100/Math.max(im.width,im.height));c.width=im.width*scale;c.height=im.height*scale;c.getContext('2d').drawImage(im,0,0,c.width,c.height);im.close();let v=c.toDataURL('image/jpeg',.76);if(v.length>900000)v=c.toDataURL('image/jpeg',.48);if(v.length>900000)throw Error();photo=v;show();$('#error').textContent=''}catch{$('#error').textContent='Choose a smaller image.'}finally{$('#save').disabled=false}}
- appRoot.querySelector('form').onsubmit=async e=>{e.preventDefault();$('#save').disabled=true;try{if(cloud()&&photo.startsWith('data:')){
-   $('#error').textContent='Photo upload is unavailable. Remove the photo to save without it.'
-   $('#save').disabled=false
-   return
-  }
-  await saveNote({id:n?.id||crypto.randomUUID(),place:$('#place').value,date:$('#date').value,body:$('#body').value,photo});navigate('#/book')}catch{$('#error').textContent='Could not save. Check storage or connection.';$('#save').disabled=false}}
+ const note=notes.find(x=>x.id===id)
+ const area=region(id)||(id?.startsWith('geo-')&&atlas.has(id.slice(4))?{name_bn:atlas.get(id.slice(4)).label}:region(myDistrict))
+ shell.notebook.edit(notebookHost(note?'Edit note':'New note'),{
+  note,place:area?.name_bn||'',save:noteStore(),requiresUpload:()=>cloud(),
+  done:()=>navigate('#/book')
+ })
 }
 
 async function renderRegionPage(id) {

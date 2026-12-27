@@ -1,6 +1,11 @@
 // node tests/phase1a.cjs
 const assert=require('node:assert/strict')
-require('./browser.cjs')('1A', async ({open,send,ev,click,until,go,shot,wait,failures,expectError,hold,release})=>{
+require('./browser.cjs')('1A', async ({open,send,ev,click,until,go,shot,wait,failures,expectError,hold,release,fixtures})=>{
+  // Simulate unavailable uploads at the engine boundary, leaving the React form intact.
+  const engine=require('node:fs').readFileSync('out/core/engine.js','utf8')
+  assert(engine.includes('requiresUpload:()=>cloud()'))
+  fixtures.set('core/engine.js',engine.replace('requiresUpload:()=>cloud()',
+    'requiresUpload:()=>window.testUpload || cloud()'))
   let expectedError
   for(const width of [390,1366]){
     await send('Emulation.setDeviceMetricsOverride',{width,height:850,mobile:width<600,deviceScaleFactor:1})
@@ -63,19 +68,16 @@ require('./browser.cjs')('1A', async ({open,send,ev,click,until,go,shot,wait,fai
       dt.items.add(new File([blob],'sample.png',{type:'image/png'}))
       const input=document.querySelector('#file')
       input.files=dt.files
-      input.dispatchEvent(new Event('change'))
+      input.dispatchEvent(new Event('change',{bubbles:true}))
       resolve(true)
     })
   })`)
   await until('!!document.querySelector("#preview").naturalWidth && !document.querySelector("#save").disabled')
-  // Intercept only the guard in the isolated browser to simulate unavailable upload.
-  const handler=await ev("document.querySelector('#app form').onsubmit.toString()")
-  assert(handler.includes('cloud()'))
-  await ev("window.originalSubmit=document.querySelector('#app form').onsubmit;document.querySelector('#app form').onsubmit=(($,photo)=> ("+handler.replace('cloud()','true')+"))(s=>document.querySelector(s), document.querySelector('#preview').src)")
+  await ev('window.testUpload=true')
   await click('#save')
   await until('document.querySelector("#error")?.textContent.includes("upload is unavailable")')
   assert(await ev('document.querySelector("#body").value==="synthetic-A" && !document.querySelector("#save").disabled'))
-  await ev("document.querySelector('#app form').onsubmit=window.originalSubmit")
+  await ev('window.testUpload=false')
   await click('#save')
   await until("location.hash==='#/book'")
   await send('Page.reload');await wait(900)

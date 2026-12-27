@@ -1,3 +1,4 @@
+import {createNotebook} from '../features/notebook/mount'
 import {createCourses} from '../features/courses/mount'
 import {createLibrary} from '../features/library/mount'
 import {createCommunity} from '../features/community/mount'
@@ -86,7 +87,7 @@ export function Shell({app, fail}: {app: PreparedApp, fail(error: unknown): void
     if (started.current) return
     started.current = true
     app.start({
-      courses: createCourses(), library: createLibrary(), community: createCommunity(),
+      notebook: createNotebook(), courses: createCourses(), library: createLibrary(), community: createCommunity(),
       news: createNews(), explorer: createExplorer(), connect, setRoute, setDrawer,
       setCountry: (code, name) => updateCountry({code, name})
     }).catch(fail)
