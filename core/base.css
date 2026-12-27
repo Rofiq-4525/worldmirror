@@ -1,35 +1,4 @@
-
-/* ============================================================
-   WorldMirror — ডিজাইন সিস্টেম
-   কনসেপ্ট: "জমিন" মানে মাটি/ভূমি — বিভাগ থেকে গ্রামে নামা মানে
-   মাটির স্তরে স্তরে নিচে নামা। প্রতিটা লেভেলের নিজস্ব রঙ,
-   গভীরে গেলে ব্যাকগ্রাউন্ড ক্রমশ গাঢ় মাটির টোনে বদলায়।
-   ============================================================ */
-
-:root {
-  /* একটামাত্র প্রধান ব্র্যান্ড কালার — বাটন, অ্যাক্টিভ স্টেট, লিংকে সবসময় এটাই ব্যবহার হবে */
-  --primary: #1F5C4A;
-  --primary-dark: #163F33;
-  --primary-tint: #EAF3F0;
-
-  /* গভীরতা-নির্দেশক রঙ — শুধু ছোট মনোগ্রাম আইকন আর লেভেল-ট্যাগে ব্যবহার হবে, বড় এরিয়াতে না */
-  --accent-division: #1F5C4A;
-  --accent-district: #2C7A93;
-  --accent-upazila: #C08A2E;
-  --accent-union: #A15A3A;
-  --accent-village: #5C7A3E;
-
-  --bg: #FFFFFF;
-  --paper: #F7F8F6;
-  --ink: #1A2420;
-  --ink-soft: #66716A;
-  --ink-faint: #9AA39C;
-  --line: #E7E9E5;
-  --marigold: #E0A23B;
-
-  --font-display: 'Tiro Bangla', serif;
-  --font-body: 'Hind Siliguri', sans-serif;
-}
+@import "./tokens.css";
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body { margin: 0; padding-top: 52px; padding-bottom: 62px; font-family: var(--font-body); background: var(--paper); color: var(--ink); line-height: 1.6; }
@@ -45,7 +14,7 @@ button { font-family: var(--font-body); }
   height: 52px; display: flex; align-items: center; justify-content: space-between;
   padding: 0 6px; background: var(--primary-dark);
 }
-.icon-btn { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; background: none; border: none; cursor: pointer; border-radius: 10px; color: #fff; }
+.icon-btn { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; background: none; border: none; cursor: pointer; border-radius: var(--control-radius); color: #fff; }
 .icon-btn:hover { background: rgba(255,255,255,0.12); }
 .app-wordmark { font-family: var(--font-display); font-size: 18px; font-weight: 700; color: #fff; letter-spacing: 0.2px; }
 .app-wordmark .accent { color: var(--marigold); }
@@ -55,8 +24,8 @@ button { font-family: var(--font-body); }
 .drawer {
   position: fixed; top: 0; left: 0; bottom: 0; z-index: 46;
   width: 78%; max-width: 300px; background: #fff;
-  box-shadow: 8px 0 30px rgba(0,0,0,0.14);
-  transform: translateX(-100%); transition: transform 0.25s ease;
+  box-shadow: var(--drawer-shadow);
+  transform: translateX(-100%); transition: transform var(--drawer-motion);
   padding: 26px 22px; overflow-y: auto;
 }
 .drawer.open { transform: translateX(0); }
@@ -64,7 +33,7 @@ button { font-family: var(--font-body); }
 .drawer-brand .accent { color: var(--primary); }
 .drawer-slogan { font-size: 12.5px; color: var(--ink-soft); margin-top: 4px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
 .drawer-links { margin-top: 16px; display: flex; flex-direction: column; gap: 4px; }
-.drawer-link { padding: 12px 10px; border-radius: 10px; font-weight: 600; font-size: 14.5px; cursor: pointer; display: flex; align-items: center; gap: 10px; color: var(--ink); }
+.drawer-link { padding: 12px 10px; border-radius: var(--control-radius); font-weight: 600; font-size: 14.5px; cursor: pointer; display: flex; align-items: center; gap: 10px; color: var(--ink); }
 .drawer-link:hover { background: var(--paper); }
 
 /* ---- বটম ট্যাব বার (ফিক্সড) ---- */
@@ -167,7 +136,7 @@ section { margin-top: 34px; }
 .empty-note { color: #8a8f87; font-style: italic; font-size: 14px; }
 
 .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
-.gallery img { width: 100%; height: 110px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
+.gallery img { width: 100%; height: 110px; object-fit: cover; border-radius: var(--control-radius); border: 1px solid var(--line); }
 
 .feature-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .feature-list li { padding-left: 22px; position: relative; color: var(--ink-soft); }
@@ -200,13 +169,13 @@ section { margin-top: 34px; }
 .modal-sheet h3 { font-family: var(--font-display); margin: 0 0 12px; font-size: 22px; }
 .modal-row { margin-bottom: 10px; font-size: 15px; }
 .modal-row .label { color: #8a8f87; font-size: 12px; display: block; margin-bottom: 2px; }
-.modal-close { margin-top: 16px; width: 100%; padding: 12px; border-radius: 10px; border: none; background: var(--ink); color: #fff; font-weight: 600; font-size: 15px; cursor: pointer; }
+.modal-close { margin-top: 16px; width: 100%; padding: 12px; border-radius: var(--control-radius); border: none; background: var(--ink); color: #fff; font-weight: 600; font-size: 15px; cursor: pointer; }
 
 .loading, .error-state { padding: 40px 20px; text-align: center; color: #8a8f87; }
 .site-footer { text-align: center; padding: 26px 20px 10px; font-size: 12.5px; color: #9aa197; }
 
 /* ---- অ্যাডমিন ---- */
-.admin-btn { padding: 10px 18px; border-radius: 10px; border: 1px solid var(--line); background: #fff; font-weight: 600; font-size: 14px; cursor: pointer; }
+.admin-btn { padding: 10px 18px; border-radius: var(--control-radius); border: 1px solid var(--line); background: #fff; font-weight: 600; font-size: 14px; cursor: pointer; }
 .admin-btn.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
 .admin-btn.ghost { background: rgba(255,255,255,0.15); color: #fff; border-color: rgba(255,255,255,0.4); }
 .admin-btn.danger { background: #B23A2E; color: #fff; border-color: #B23A2E; }
@@ -226,10 +195,10 @@ textarea { resize: vertical; }
 .edit-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 12px; background: var(--paper); border-radius: 8px; font-size: 14px; }
 .edit-row .remove-btn, .edit-row .edit-btn { border: none; background: none; color: #B23A2E; font-weight: 700; cursor: pointer; font-size: 16px; line-height: 1; }
 .edit-row .edit-btn { color: var(--accent-district); }
-:root{--font-body:Hind,sans-serif;--font-display:Hind,sans-serif;--primary:#106654;--primary-dark:#083f36;--paper:#f6f8f5}
+
 body{font-family:Hind,sans-serif;background:#fdfbf6;padding-top:54px;padding-bottom:70px;color:#183f37}
 button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0}button:hover{filter:brightness(.94)}
-.app-strip{height:54px;padding:0 12px;background:rgba(251,252,253,.86);border-bottom:1px solid #ebedef;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.app-strip{height:var(--strip-height);padding:0 var(--strip-gap);background:rgba(251,252,253,.86);border-bottom:1px solid var(--strip-line);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .app-wordmark{text-align:center;font:bold 24px/1.05 Hind;cursor:pointer}.app-wordmark small{display:block;font:400 12px/1.4 Hind;color:#e4eee4}.app-wordmark .accent{color:#ffe3ae}
 .app-strip .app-wordmark{margin-right:auto;margin-left:4px;color:#17483d}
 .app-strip .app-wordmark .accent{color:#976633}
@@ -237,8 +206,8 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;ba
 .app-strip .icon-btn:hover{background:#225e4b0c}
 .app-strip #hamburgerBtn{margin:0 0 0 -7px}
 .app-strip > .icon-btn[data-nav="account"]{color:#536963;border:1px solid #d1d7d6;border-radius:50%;width:35px;height:35px}
-.bottom-tabbar{height:52px;padding-inline:0;box-shadow:0 -4px 22px #13433408}
-.bottom-tabbar{background:#fbfcfd;border-top-color:#ebedef}
+.bottom-tabbar{height:var(--tab-height);padding-inline:0;box-shadow:var(--tab-shadow)}
+.bottom-tabbar{background:#fbfcfd;border-top-color:var(--strip-line)}
 .tab-item{min-width:0;padding-inline:1px;white-space:nowrap;position:relative;gap:1px;font:400 12.5px/1.35 Hind;color:#4e6961}
 #notebookBtn{margin-right:6px}
 #notebookBtn svg{width:20px;height:20px}
@@ -263,7 +232,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;ba
 .solid,.light{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 17px;border-radius:11px;background:#11624f;color:white;font-weight:600}.light{background:#e3f0e9;color:#165c49}.line{justify-content:space-between;flex-wrap:wrap}.photo{max-height:400px;max-width:100%;border-radius:10px;display:block;margin:10px auto}.warn{color:#a42e22!important}.wrap svg{flex-shrink:0}
 #mainContent{padding-top:18px}.region-title,.section-title,.rb-name{font-family:Hind!important}#mainContent section{margin-top:16px}.spot-card h4{color:#105a49}.spot-card p{font-size:15px}.drawer-link{cursor:pointer}
 @media(max-width:600px){.areas{grid-template-columns:repeat(2,1fr);gap:10px}.area{grid-template-columns:44% 56%;padding:10px 4px;line-height:1.45;font-size:16px}.area svg{grid-row:span 2;width:100%;height:auto;margin:0}.area small{font-size:12px}.wrap{padding-top:13px}.wrap h2{font-size:19px}.panel{padding:14px}}
-@font-face{font-family:Hind;font-weight:400;src:url(./fonts/font0.woff2)}@font-face{font-family:Hind;font-weight:600;src:url(./fonts/font1.woff2)}@font-face{font-family:Hind;font-weight:700;src:url(./fonts/font2.woff2)}.bengal{display:flex;gap:5px;background:#e8eee9;border-radius:16px;padding:4px;margin:15px 0 13px}.bengal button{flex:1;border-radius:12px;font-weight:700;font-size:18px;padding:7px 2px;color:#36594d;line-height:1.35}.bengal small{display:block;font-weight:400;font-size:12px;margin-top:2px}.bengal [aria-pressed=true]{background:#105948;color:white}.bengal [aria-pressed=true] small{color:#d3ede2}.areas.west{grid-template-columns:repeat(5,1fr)}@media(max-width:650px){.areas.west{grid-template-columns:repeat(2,1fr)}}:root{--accent-subdivision:#48745a;--accent-ward:#576d7f;--accent-borough:#206e6d;--accent-gp:#457c68;--accent-block:#815438}
+.bengal{display:flex;gap:5px;background:#e8eee9;border-radius:16px;padding:4px;margin:15px 0 13px}.bengal button{flex:1;border-radius:12px;font-weight:700;font-size:18px;padding:7px 2px;color:#36594d;line-height:1.35}.bengal small{display:block;font-weight:400;font-size:12px;margin-top:2px}.bengal [aria-pressed=true]{background:#105948;color:white}.bengal [aria-pressed=true] small{color:#d3ede2}.areas.west{grid-template-columns:repeat(5,1fr)}@media(max-width:650px){.areas.west{grid-template-columns:repeat(2,1fr)}}
 .space{isolation:isolate;position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;margin:14px 0;padding:19px 0 13px;overflow:hidden;border-radius:20px;background:radial-gradient(ellipse at 48% 38%,#144d59,#071e31 58%,#061625)}
 .space:before{position:absolute;content:'';inset:0;z-index:-1;background:radial-gradient(circle at 30% 38%,rgba(230,255,255,0.22) 0.4px,transparent 1.4px),radial-gradient(circle at 19% 11%,rgba(230,255,255,0.20) 0.4px,transparent 1.4px),radial-gradient(circle at 37% 97%,rgba(230,255,255,0.19) 0.5px,transparent 1.4px),radial-gradient(circle at 46% 35%,rgba(230,255,255,0.70) 0.7px,transparent 1.4px),radial-gradient(circle at 33% 27%,rgba(230,255,255,0.81) 0.1px,transparent 1.4px),radial-gradient(circle at 82% 33%,rgba(230,255,255,0.71) 0.2px,transparent 1.4px),radial-gradient(circle at 39% 37%,rgba(230,255,255,0.59) 0.6px,transparent 1.4px),radial-gradient(circle at 47% 11%,rgba(230,255,255,0.74) 0.3px,transparent 1.4px),radial-gradient(circle at 49% 64%,rgba(230,255,255,0.32) 0.3px,transparent 1.4px),radial-gradient(circle at 35% 11%,rgba(230,255,255,0.81) 0.7px,transparent 1.4px),radial-gradient(circle at 70% 38%,rgba(230,255,255,0.16) 0.3px,transparent 1.4px),radial-gradient(circle at 90% 39%,rgba(230,255,255,0.74) 0.5px,transparent 1.4px),radial-gradient(circle at 52% 54%,rgba(230,255,255,0.57) 0.4px,transparent 1.4px),radial-gradient(circle at 20% 29%,rgba(230,255,255,0.36) 0.7px,transparent 1.4px),radial-gradient(circle at 5% 10%,rgba(230,255,255,0.18) 0.5px,transparent 1.4px),radial-gradient(circle at 35% 66%,rgba(230,255,255,0.52) 0.4px,transparent 1.4px),radial-gradient(circle at 43% 18%,rgba(230,255,255,0.85) 0.2px,transparent 1.4px),radial-gradient(circle at 52% 25%,rgba(230,255,255,0.59) 0.4px,transparent 1.4px),radial-gradient(circle at 23% 45%,rgba(230,255,255,0.46) 0.5px,transparent 1.4px),radial-gradient(circle at 81% 71%,rgba(230,255,255,0.29) 0.3px,transparent 1.4px),radial-gradient(circle at 7% 90%,rgba(230,255,255,0.31) 0.6px,transparent 1.4px),radial-gradient(circle at 78% 30%,rgba(230,255,255,0.24) 0.8px,transparent 1.4px),radial-gradient(circle at 37% 58%,rgba(230,255,255,0.17) 0.3px,transparent 1.4px),radial-gradient(circle at 10% 36%,rgba(230,255,255,0.66) 0.8px,transparent 1.4px),radial-gradient(circle at 2% 41%,rgba(230,255,255,0.35) 0.8px,transparent 1.4px),radial-gradient(circle at 99% 83%,rgba(230,255,255,0.44) 0.8px,transparent 1.4px),radial-gradient(circle at 79% 87%,rgba(230,255,255,0.72) 0.3px,transparent 1.4px),radial-gradient(circle at 24% 56%,rgba(230,255,255,0.35) 0.3px,transparent 1.4px),radial-gradient(circle at 76% 20%,rgba(230,255,255,0.38) 0.1px,transparent 1.4px),radial-gradient(circle at 5% 58%,rgba(230,255,255,0.27) 0.6px,transparent 1.4px),radial-gradient(circle at 46% 37%,rgba(230,255,255,0.55) 0.4px,transparent 1.4px),radial-gradient(circle at 26% 54%,rgba(230,255,255,0.79) 0.2px,transparent 1.4px),radial-gradient(circle at 7% 7%,rgba(230,255,255,0.67) 0.5px,transparent 1.4px),radial-gradient(circle at 19% 77%,rgba(230,255,255,0.18) 0.4px,transparent 1.4px),radial-gradient(circle at 31% 41%,rgba(230,255,255,0.85) 0.2px,transparent 1.4px),radial-gradient(circle at 67% 37%,rgba(230,255,255,0.69) 0.4px,transparent 1.4px),radial-gradient(circle at 25% 61%,rgba(230,255,255,0.29) 0.4px,transparent 1.4px),radial-gradient(circle at 62% 4%,rgba(230,255,255,0.30) 0.4px,transparent 1.4px),radial-gradient(circle at 82% 54%,rgba(230,255,255,0.73) 0.4px,transparent 1.4px),radial-gradient(circle at 4% 4%,rgba(230,255,255,0.33) 0.3px,transparent 1.4px),radial-gradient(circle at 26% 98%,rgba(230,255,255,0.31) 0.7px,transparent 1.4px),radial-gradient(circle at 18% 41%,rgba(230,255,255,0.19) 0.7px,transparent 1.4px),radial-gradient(circle at 72% 14%,rgba(230,255,255,0.84) 0.4px,transparent 1.4px),radial-gradient(circle at 83% 83%,rgba(230,255,255,0.76) 0.6px,transparent 1.4px),radial-gradient(circle at 5% 63%,rgba(230,255,255,0.42) 0.4px,transparent 1.4px),radial-gradient(circle at 73% 21%,rgba(230,255,255,0.39) 0.6px,transparent 1.4px),radial-gradient(circle at 82% 40%,rgba(230,255,255,0.72) 0.5px,transparent 1.4px),radial-gradient(circle at 83% 87%,rgba(230,255,255,0.71) 0.3px,transparent 1.4px),radial-gradient(circle at 50% 63%,rgba(230,255,255,0.20) 0.8px,transparent 1.4px),radial-gradient(circle at 80% 85%,rgba(230,255,255,0.28) 0.4px,transparent 1.4px),radial-gradient(circle at 79% 16%,rgba(230,255,255,0.69) 0.3px,transparent 1.4px),radial-gradient(circle at 7% 21%,rgba(230,255,255,0.63) 0.4px,transparent 1.4px),radial-gradient(circle at 60% 95%,rgba(230,255,255,0.43) 0.4px,transparent 1.4px),radial-gradient(circle at 0% 27%,rgba(230,255,255,0.80) 0.1px,transparent 1.4px),radial-gradient(circle at 32% 14%,rgba(230,255,255,0.43) 0.6px,transparent 1.4px),radial-gradient(circle at 48% 28%,rgba(230,255,255,0.54) 0.7px,transparent 1.4px),radial-gradient(circle at 25% 20%,rgba(230,255,255,0.62) 0.3px,transparent 1.4px),radial-gradient(circle at 71% 99%,rgba(230,255,255,0.70) 0.7px,transparent 1.4px),radial-gradient(circle at 56% 3%,rgba(230,255,255,0.21) 0.6px,transparent 1.4px),radial-gradient(circle at 14% 62%,rgba(230,255,255,0.54) 0.3px,transparent 1.4px),radial-gradient(circle at 99% 17%,rgba(230,255,255,0.18) 0.2px,transparent 1.4px),radial-gradient(circle at 66% 1%,rgba(230,255,255,0.36) 0.3px,transparent 1.4px),radial-gradient(circle at 9% 10%,rgba(230,255,255,0.82) 0.4px,transparent 1.4px),radial-gradient(circle at 26% 100%,rgba(230,255,255,0.83) 0.4px,transparent 1.4px),radial-gradient(circle at 97% 62%,rgba(230,255,255,0.75) 0.4px,transparent 1.4px),radial-gradient(circle at 9% 14%,rgba(230,255,255,0.79) 0.7px,transparent 1.4px),radial-gradient(circle at 46% 65%,rgba(230,255,255,0.85) 0.4px,transparent 1.4px),radial-gradient(circle at 91% 99%,rgba(230,255,255,0.46) 0.5px,transparent 1.4px),radial-gradient(circle at 25% 81%,rgba(230,255,255,0.36) 0.7px,transparent 1.4px),radial-gradient(circle at 54% 15%,rgba(230,255,255,0.71) 0.2px,transparent 1.4px),radial-gradient(circle at 20% 22%,rgba(230,255,255,0.64) 0.3px,transparent 1.4px),radial-gradient(circle at 43% 33%,rgba(230,255,255,0.53) 0.7px,transparent 1.4px),radial-gradient(circle at 90% 21%,rgba(230,255,255,0.15) 0.3px,transparent 1.4px),radial-gradient(circle at 69% 14%,rgba(230,255,255,0.49) 0.6px,transparent 1.4px),radial-gradient(circle at 61% 67%,rgba(230,255,255,0.20) 0.3px,transparent 1.4px),radial-gradient(circle at 37% 45%,rgba(230,255,255,0.31) 0.2px,transparent 1.4px),radial-gradient(circle at 80% 0%,rgba(230,255,255,0.62) 0.5px,transparent 1.4px),radial-gradient(circle at 40% 69%,rgba(230,255,255,0.79) 0.4px,transparent 1.4px),radial-gradient(circle at 72% 39%,rgba(230,255,255,0.81) 0.5px,transparent 1.4px),radial-gradient(circle at 56% 78%,rgba(230,255,255,0.58) 0.4px,transparent 1.4px),radial-gradient(circle at 32% 98%,rgba(230,255,255,0.57) 0.8px,transparent 1.4px),radial-gradient(circle at 43% 17%,rgba(230,255,255,0.45) 0.5px,transparent 1.4px),radial-gradient(circle at 86% 79%,rgba(230,255,255,0.27) 0.7px,transparent 1.4px),radial-gradient(circle at 47% 25%,rgba(230,255,255,0.55) 0.3px,transparent 1.4px),radial-gradient(circle at 79% 11%,rgba(230,255,255,0.20) 0.6px,transparent 1.4px),radial-gradient(circle at 22% 42%,rgba(230,255,255,0.61) 0.3px,transparent 1.4px),radial-gradient(circle at 38% 2%,rgba(230,255,255,0.57) 0.5px,transparent 1.4px),radial-gradient(circle at 96% 11%,rgba(230,255,255,0.71) 0.7px,transparent 1.4px),radial-gradient(circle at 12% 20%,rgba(230,255,255,0.28) 0.8px,transparent 1.4px),radial-gradient(circle at 84% 73%,rgba(230,255,255,0.84) 0.2px,transparent 1.4px),radial-gradient(circle at 14% 22%,rgba(230,255,255,0.61) 0.6px,transparent 1.4px),radial-gradient(circle at 95% 28%,rgba(230,255,255,0.58) 0.7px,transparent 1.4px),radial-gradient(circle at 38% 88%,rgba(230,255,255,0.43) 0.5px,transparent 1.4px),radial-gradient(circle at 62% 90%,rgba(230,255,255,0.30) 0.4px,transparent 1.4px),radial-gradient(circle at 95% 41%,rgba(230,255,255,0.53) 0.5px,transparent 1.4px),radial-gradient(circle at 57% 51%,rgba(230,255,255,0.50) 0.8px,transparent 1.4px),radial-gradient(circle at 40% 36%,rgba(230,255,255,0.46) 0.5px,transparent 1.4px),radial-gradient(circle at 32% 23%,rgba(230,255,255,0.78) 0.4px,transparent 1.4px),radial-gradient(circle at 71% 78%,rgba(230,255,255,0.73) 0.4px,transparent 1.4px),radial-gradient(circle at 49% 79%,rgba(230,255,255,0.17) 0.5px,transparent 1.4px),radial-gradient(circle at 58% 80%,rgba(230,255,255,0.79) 0.5px,transparent 1.4px),radial-gradient(circle at 39% 11%,rgba(230,255,255,0.68) 0.4px,transparent 1.4px),radial-gradient(circle at 81% 61%,rgba(230,255,255,0.77) 0.6px,transparent 1.4px),radial-gradient(circle at 19% 30%,rgba(230,255,255,0.20) 0.2px,transparent 1.4px),radial-gradient(circle at 6% 20%,rgba(230,255,255,0.43) 0.5px,transparent 1.4px),radial-gradient(circle at 79% 70%,rgba(230,255,255,0.65) 0.5px,transparent 1.4px),radial-gradient(circle at 2% 67%,rgba(230,255,255,0.32) 0.6px,transparent 1.4px),radial-gradient(circle at 26% 4%,rgba(230,255,255,0.81) 0.2px,transparent 1.4px),radial-gradient(circle at 34% 7%,rgba(230,255,255,0.77) 0.6px,transparent 1.4px),radial-gradient(circle at 78% 80%,rgba(230,255,255,0.64) 0.6px,transparent 1.4px),radial-gradient(circle at 83% 53%,rgba(230,255,255,0.82) 0.7px,transparent 1.4px),radial-gradient(circle at 92% 10%,rgba(230,255,255,0.54) 0.6px,transparent 1.4px),radial-gradient(circle at 92% 70%,rgba(230,255,255,0.26) 0.4px,transparent 1.4px),radial-gradient(circle at 27% 38%,rgba(230,255,255,0.49) 0.1px,transparent 1.4px),radial-gradient(circle at 21% 20%,rgba(230,255,255,0.76) 0.3px,transparent 1.4px),radial-gradient(circle at 50% 68%,rgba(230,255,255,0.63) 0.7px,transparent 1.4px),radial-gradient(circle at 42% 21%,rgba(230,255,255,0.42) 0.4px,transparent 1.4px),radial-gradient(circle at 3% 35%,rgba(230,255,255,0.76) 0.1px,transparent 1.4px),radial-gradient(circle at 19% 10%,rgba(230,255,255,0.26) 0.7px,transparent 1.4px),radial-gradient(circle at 1% 29%,rgba(230,255,255,0.31) 0.1px,transparent 1.4px),radial-gradient(circle at 91% 68%,rgba(230,255,255,0.28) 0.7px,transparent 1.4px),radial-gradient(circle at 93% 90%,rgba(230,255,255,0.76) 0.6px,transparent 1.4px),radial-gradient(circle at 89% 48%,rgba(230,255,255,0.39) 0.2px,transparent 1.4px),radial-gradient(circle at 67% 75%,rgba(230,255,255,0.28) 0.4px,transparent 1.4px),radial-gradient(circle at 45% 39%,rgba(230,255,255,0.80) 0.7px,transparent 1.4px),radial-gradient(circle at 52% 76%,rgba(230,255,255,0.67) 0.7px,transparent 1.4px),radial-gradient(circle at 27% 32%,rgba(230,255,255,0.56) 0.7px,transparent 1.4px),radial-gradient(circle at 75% 39%,rgba(230,255,255,0.70) 0.4px,transparent 1.4px)}
 .ball{width:clamp(176px,52vw,261px);padding:0;border-radius:50%;touch-action:none;cursor:grab;box-shadow:0 0 6px #86dcff,0 0 34px #2890c86b,0 0 88px #209ccb38}
@@ -368,8 +337,8 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;ba
 #myPlace .continents .placeCard span>*{white-space:nowrap}
 #myPlace .continents .placeCard[data-place$="America"] b{padding-inline:1px}
 
-@font-face{font-family:BanglaDigits;font-weight:700;src:url(./fonts/font3.ttf) format('truetype');unicode-range:U+09E6-09EF}
-@font-face{font-family:ContinentNames;font-weight:400;src:url(./fonts/font4.ttf) format("truetype")}
+
+
 #myPlace .continents .placeCard b{font-family:ContinentNames,Hind,sans-serif;-webkit-text-stroke:.024em currentColor}
 #myPlace .countryCards .placeCard:last-child:nth-child(even){grid-column:auto;width:100%}
 #myPlace .countryCards .flagStamp{position:relative;display:grid;place-items:center;aspect-ratio:80/76;width:100%;container-type:inline-size}
@@ -465,12 +434,12 @@ html.jlLocked{overflow:hidden}
 .mapTools button{min-height:36px}
 button:focus-visible,[data-nav]:focus-visible{outline:3px solid #ce8b27;outline-offset:2px}
 .placeCard:active,.tab-item:active{filter:brightness(.94)}
-.bottom-tabbar{padding-bottom:env(safe-area-inset-bottom);height:calc(52px + env(safe-area-inset-bottom))}
+.bottom-tabbar{padding-bottom:env(safe-area-inset-bottom);height:calc(var(--tab-height) + env(safe-area-inset-bottom))}
 body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
 @media(max-width:360px){.app-strip .app-wordmark{font-size:22px}}
 
 /* Neutral button surfaces and states */
-:root{--ash-fill:#fafbfc;--ash-line:#e6e9eb;--ash-ink:#374047;--ash-muted:#59636c;--ash-action:#f6f8f9}
+
 .app-strip .icon-btn,.app-strip>.icon-btn[data-nav="account"],.tab-item,.drawer-link,.track button,.worldHead .searchToggle,.mapTrail button,.globeReturn,.landViewer button{color:var(--ash-muted)}
 .app-strip .icon-btn:hover,.worldHead .searchToggle:hover,.drawer-link:hover{background:#40485008}
 .tab-item.active,.choose,.row,.area,.find svg,.region-btn{color:var(--ash-ink)}
@@ -505,9 +474,9 @@ body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
 
 #countryCode{align-self:center;transform:translateY(-9px);margin-left:-2px;font:500 10px/1 Arial,sans-serif;letter-spacing:.25px;color:#596674}
 #notebookBtn{margin-right:0}#countryBtn{margin-right:6px}
-@media(max-width:365px){.app-strip .wmName{font-size:22px}.app-strip #countryBtn,.app-strip #notebookBtn{width:34px}.app-strip{padding-inline:8px}}
+@media(max-width:365px){.app-strip .wmName{font-size:22px}.app-strip #countryBtn,.app-strip #notebookBtn{width:34px}.app-strip{padding-inline:var(--compact-gap)}}
 @media(max-width:330px){.app-strip .wmName{font-size:20px}.app-strip #hamburgerBtn{width:33px}}
-#countryPicker{position:fixed;inset:0;margin:auto;border:0;border-radius:18px;width:min(92vw,394px);padding:0;background:#fff;color:#26384a;box-shadow:0 16px 48px #001b3828}
+#countryPicker{position:fixed;inset:0;margin:auto;border:0;border-radius:var(--dialog-radius);width:min(92vw,394px);padding:0;background:#fff;color:#26384a;box-shadow:var(--dialog-shadow)}
 #countryPicker::backdrop{background:#101d304d;backdrop-filter:blur(3px)}
 #countryPicker form{display:block;margin:0;padding:15px 16px 8px;font:14px Arial,Hind,sans-serif}
 #countryPicker form>div{display:flex;align-items:center;justify-content:space-between}

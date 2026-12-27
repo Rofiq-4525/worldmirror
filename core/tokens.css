@@ -1,0 +1,54 @@
+
+/* ============================================================
+   WorldMirror — ডিজাইন সিস্টেম
+   কনসেপ্ট: "জমিন" মানে মাটি/ভূমি — বিভাগ থেকে গ্রামে নামা মানে
+   মাটির স্তরে স্তরে নিচে নামা। প্রতিটা লেভেলের নিজস্ব রঙ,
+   গভীরে গেলে ব্যাকগ্রাউন্ড ক্রমশ গাঢ় মাটির টোনে বদলায়।
+   ============================================================ */
+
+
+:root {
+  /* একটামাত্র প্রধান ব্র্যান্ড কালার — বাটন, অ্যাক্টিভ স্টেট, লিংকে সবসময় এটাই ব্যবহার হবে */
+  --primary: #1F5C4A;
+  --primary-dark: #163F33;
+  --primary-tint: #EAF3F0;
+
+  /* গভীরতা-নির্দেশক রঙ — শুধু ছোট মনোগ্রাম আইকন আর লেভেল-ট্যাগে ব্যবহার হবে, বড় এরিয়াতে না */
+  --accent-division: #1F5C4A;
+  --accent-district: #2C7A93;
+  --accent-upazila: #C08A2E;
+  --accent-union: #A15A3A;
+  --accent-village: #5C7A3E;
+
+  --bg: #FFFFFF;
+  --paper: #F7F8F6;
+  --ink: #1A2420;
+  --ink-soft: #66716A;
+  --ink-faint: #9AA39C;
+  --line: #E7E9E5;
+  --marigold: #E0A23B;
+
+  --font-display: 'Tiro Bangla', serif;
+  --font-body: 'Hind Siliguri', sans-serif;
+}
+:root{--font-body:Hind,sans-serif;--font-display:Hind,sans-serif;--primary:#106654;--primary-dark:#083f36;--paper:#f6f8f5}
+@font-face{font-family:Hind;font-weight:400;src:url(./fonts/font0.woff2)}
+@font-face{font-family:Hind;font-weight:600;src:url(./fonts/font1.woff2)}
+@font-face{font-family:Hind;font-weight:700;src:url(./fonts/font2.woff2)}
+:root{--accent-subdivision:#48745a;--accent-ward:#576d7f;--accent-borough:#206e6d;--accent-gp:#457c68;--accent-block:#815438}
+@font-face{font-family:BanglaDigits;font-weight:700;src:url(./fonts/font3.ttf) format('truetype');unicode-range:U+09E6-09EF}
+@font-face{font-family:ContinentNames;font-weight:400;src:url(./fonts/font4.ttf) format("truetype")}
+:root{--ash-fill:#fafbfc;--ash-line:#e6e9eb;--ash-ink:#374047;--ash-muted:#59636c;--ash-action:#f6f8f9}
+:root {
+  --strip-height: 54px;
+  --tab-height: 52px;
+  --strip-gap: 12px;
+  --control-radius: 10px;
+  --dialog-radius: 18px;
+  --strip-line: #ebedef;
+  --drawer-shadow: 8px 0 30px rgba(0,0,0,0.14);
+  --tab-shadow: 0 -4px 22px #13433408;
+  --dialog-shadow: 0 16px 48px #001b3828;
+  --drawer-motion: 0.25s ease;
+  --compact-gap: 8px;
+}

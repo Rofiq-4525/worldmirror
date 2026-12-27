@@ -1,4 +1,4 @@
-# WorldMirror · Phase 2A
+# WorldMirror · Phase 2B
 
 এই কপিতে Next.js App Router, React ও TypeScript strict দিয়ে অ্যাপ চালু হয়। পাঁচটি ট্যাব, গ্লোব, ফর্ম ও ডেটা সংরক্ষণ এখনো Phase 1B-এর engine চালায়। এই সংস্করণ ডেমো পরীক্ষার জন্য।
 
@@ -26,7 +26,8 @@ Windows-এ পরীক্ষাগুলো ডিফল্টভাবে Mic
 ## কাঠামো
 
 - src/app পেজ, metadata, loading ও retry দেখায়। CSS Modules নতুন অংশের স্টাইল রাখে।
-- src/bridge/bootstrap.ts ডেটা যাচাই করে এবং খালি host-এর ভেতরে পুরোনো UI চালায়। একই DOM-এ React ও engine দিয়ে একসঙ্গে render কোরো না। পরবর্তী ধাপে সংশ্লিষ্ট engine কোড সরিয়ে একটি করে ফিচার React-এ নাও।
+- src/components-এ React হেডার, মেনু, দেশ নির্বাচন, নিচের ট্যাব ও সাধারণ কন্ট্রোল আছে। core/tokens.css-এ ফন্ট, রং, মাপ ও অ্যানিমেশনের মান থাকে।
+- src/bridge/bootstrap.ts ডেটা যাচাই করে। src/bridge/shell.ts-এর মাধ্যমে ইঞ্জিন ও React তথ্য আদানপ্রদান করে। রাউটিং, Back এবং #app, #modeBanner ও #modalRoot-এর ভেতরের কনটেন্ট ইঞ্জিন নিয়ন্ত্রণ করে। একই DOM-এ দুবার render কোরো না।
 - core/base.css, fonts, registry এবং data ফাইলগুলোর উৎস আগের পথেই আছে। public/core এবং public/data build-এর সময় কপি হয়। সেখানে সরাসরি সম্পাদনা কোরো না।
 - vercel.json স্থির export-এর জন্য out ব্যবহার করে। API ও Supabase চালুর আগে static export সরিয়ে Next.js server runtime ও পরিবেশভিত্তিক প্রবেশাধিকার যাচাই করতে হবে।
 - VERCEL_ENV থাকলে সেটিই প্রাধান্য পায়। স্থানীয় WM_STAGE মান development, preview বা production। তিনটিতেই ব্যক্তিগত তথ্য কেবল স্থানীয় ডেমো স্টোরেজে থাকে। ডেটাবেস সংযোগ চালু হয়নি।

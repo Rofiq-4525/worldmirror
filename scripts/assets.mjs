@@ -6,7 +6,7 @@ for (const dir of ['core','data']) {
   const dest = 'public/' + dir
   await mkdir(dest, {recursive:true})
   const files = dir === 'core'
-    ? ['engine.js','identity.js','storage.js','registry.js','base.css','fonts','LICENSES.txt']
+    ? ['engine.js','identity.js','storage.js','registry.js','base.css','tokens.css','fonts','LICENSES.txt']
     : ['countries','regions','news','community','library','courses','maps','media'].map(n=>n+'.json')
   for (const file of files) await cp(dir+'/'+file,dest+'/'+file,{recursive:true})
 }

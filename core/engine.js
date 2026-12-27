@@ -1,7 +1,7 @@
 import {createStorage} from './storage.js'
 import {resolveLink,stableLink,courses} from './identity.js'
 
-export async function start(wmData,readData){
+export async function start(wmData,readData,shell){
 const vault=createStorage(local)
 
 // ---------------------------------------------------------------------------
@@ -215,6 +215,10 @@ function parseHash() {
 }
 const upBtn=document.getElementById('jlUp')
 const smooth=()=>matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'
+// A direct hash change creates a null state. Preserve Next's page metadata
+// when adding our route key, so returning from a dialog stays in this document.
+const pageState={...history.state}
+for(const field of ['jl','path','depth','key','layer'])delete pageState[field]
 const fresh=(path=null,depth=0)=>({jl:true,path,depth,key:crypto.randomUUID()})
 let entry=history.state?.jl?history.state:fresh(),epochNav=0,overlay=null,restoring=false
 const positions=new Map(),cardOrders=new Map(),mapViews=new Map()
@@ -296,7 +300,7 @@ window.addEventListener('popstate',e=>{
  if(next.layer){history.back();return}
  if(entry.key===next.key)return
  entry=next
- if(!e.state?.jl)history.replaceState(entry,'')
+ if(!e.state?.jl)history.replaceState({...pageState,...entry},'')
  renderRoute(positions.get(entry.key)||{y:0})
 })
 async function renderRoute(pos){
@@ -855,28 +859,8 @@ async function drawRoute() {
 // ---------------------------------------------------------------------------
 // ড্রয়ার মেনু + বটম ট্যাব বার
 // ---------------------------------------------------------------------------
-const drawerEl = document.getElementById("drawer");
-const drawerOverlayEl = document.getElementById("drawerOverlay");
-function openDrawer() {
-  document.getElementById("hamburgerBtn").setAttribute("aria-expanded","true");
-  layer(closeDrawer);drawerEl.hidden = false; drawerOverlayEl.hidden = false;
-  drawerEl.classList.add("open");
-}
-function closeDrawer() {
-  document.getElementById("hamburgerBtn").setAttribute("aria-expanded","false");
-  drawerEl.classList.remove("open");
-  setTimeout(() => { if(drawerEl.classList.contains('open'))return;drawerEl.hidden = true; drawerOverlayEl.hidden = true; }, 200);
-}
-document.getElementById("hamburgerBtn").addEventListener("click", openDrawer);
-drawerOverlayEl.addEventListener("click", ()=>closeLayer());
-
-function updateActiveTab(route) {
-  document.getElementById('notebookBtn').classList.toggle('active',route==='book')
-  const effectiveRoute = route === "region" ? "home" : route;
-  document.querySelectorAll(".tab-item").forEach(t => {
-    t.classList.toggle("active", t.dataset.route === effectiveRoute);
-  });
-}
+function closeDrawer(){shell.setDrawer(false)}
+function updateActiveTab(route){shell.setRoute(route==='region'?'home':route)}
 
 // বাংলা সংখ্যা
 function bn(n) {return String(n)}
@@ -914,9 +898,6 @@ paths.push(
  'M3 4h15v15a2 2 0 0 0 4 0V8h-4M3 4v15q0 2 2 2h15M6 8h4v4H6zM13 8h2m-2 4h2m-9 4h9'
 )
 function icon(i){return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="'+paths[i]+'"/></svg>'}
-const tabs=['','search','book','account']
-$('#notebookBtn').innerHTML=icon(2)
-$('.drawer-links').innerHTML=['Home','Search','My diary','Account','My district','Admin panel'].map((x,i)=>`<div class="drawer-link" data-nav="${[...tabs,'district','admin'][i]}">${x}</div>`).join('')
 const art={
 30:'M10 42h60M18 42V22h44v20M16 22h48L40 11ZM36 42V29h8v13M24 29v7m6-7v7m20-7v7m6-7v7M40 11V5l9 2-9 2',
 20:'M5 40 24 16l13 16 12-21 24 29ZM16 26l8-10 8 10-8-4ZM40 26l9-15 10 15-10-5ZM16 45h48',
@@ -1479,7 +1460,6 @@ const languageNames=new Intl.DisplayNames('en',{type:'language'})
 for(const a of atlas.values())a.native=a.label
 let selectedCountry='BD',placeLang='bn'
 const regionName=r=>placeLang==='bn'?r?.name_bn:(r?.name_en||r?.name_bn)
-const countryPicker=$('#countryPicker'),countryBtn=$('#countryBtn'),countryListBox=$('#countryList'),countrySearch=$('#countrySearch')
 function applyCountry(code){
  selectedCountry=languages.has(code)?code:'BD'
  placeLang=languages.get(selectedCountry)
@@ -1489,25 +1469,16 @@ function applyCountry(code){
   const fallback=a.en||(key==='world'?'Earth':a.native)
   a.label=placeLang==='bn'?a.native:placeLang==='en'?fallback:(id&&names.of(id))||fallback
  }
- $('#countryCode').textContent=selectedCountry
  document.documentElement.dataset.places=placeLang
- countryBtn.title='Select country · '+atlas.get(selectedCountry).en
- countryBtn.setAttribute('aria-label',countryBtn.title)
+ shell.setCountry(selectedCountry,atlas.get(selectedCountry).en)
 }
-function listCountries(){
- const q=norm(countrySearch.value)
+function listCountries(query){
+ const q=norm(query)
  const list=countryList.filter(([code,a])=>!q||[code,a.en,a.native,a.label,languageNames.of(languages.get(code))].some(t=>norm(t).includes(q)))
  list.sort(([k],[j])=>Number(j===selectedCountry)-Number(k===selectedCountry))
- countryListBox.innerHTML=list.map(([k,a])=>'<button type="button" data-code="'+k+'" aria-pressed="'+(k===selectedCountry)+'"><span>'+E(a.en)+'</span><small>'+E(languageNames.of(languages.get(k)))+'</small><b>'+k+'</b></button>').join('')||'<p>No countries found</p>'
- countryListBox.scrollTop=0
+ return list.map(([code,a])=>({code,name:a.en,language:languageNames.of(languages.get(code))}))
 }
-countryBtn.onclick=()=>{countrySearch.value='';listCountries();showDialog(countryPicker)}
-$('#closeCountry').onclick=()=>closeLayer()
-countryPicker.onclick=e=>{if(e.target===countryPicker)closeLayer()}
-countrySearch.oninput=listCountries
-countryPicker.onsubmit=e=>{e.preventDefault();countryListBox.querySelector('button')?.click()}
-countryListBox.onclick=e=>{
- const code=e.target.closest('button')?.dataset.code
+function selectCountry(code){
  if(!code)return
  if(code!==selectedCountry){
   applyCountry(code)
@@ -1517,6 +1488,10 @@ countryListBox.onclick=e=>{
  }
  closeLayer()
 }
+shell.connect({
+ openMenu(){layer(closeDrawer);shell.setDrawer(true)},
+ close:()=>closeLayer(),showDialog,countries:listCountries,selectCountry
+})
 applyCountry('BD')
 
 const atlasUrl=k=>k==='world'?'atlas':'atlas/'+k

@@ -1,30 +1,26 @@
 'use client'
-import {useEffect,useRef,useState} from 'react'
-import {mountWorldMirror} from '../bridge/bootstrap'
+import {useCallback, useEffect, useState} from 'react'
+import {prepareWorldMirror, type PreparedApp} from '../bridge/bootstrap'
+import {LoadStatus} from '../components/Controls'
+import {Shell} from '../components/Shell'
 import styles from './page.module.css'
 
 export default function Home() {
-  const host = useRef<HTMLDivElement>(null)
-  const [status,setStatus] = useState<'loading'|'ready'|'failed'>('loading')
+  const [app, setApp] = useState<PreparedApp>()
+  const [failed, setFailed] = useState(false)
+  const fail = useCallback((error: unknown) => {
+    console.error(error)
+    setFailed(true)
+  }, [])
   useEffect(() => {
-    const root = host.current!
     const controller = new AbortController()
-    // The engine owns only the empty host's descendants. Cancel Strict Mode's probe.
     const timer = setTimeout(() => {
-      mountWorldMirror(root, controller.signal).then(() => {
-        if (!controller.signal.aborted) setStatus('ready')
-      }).catch((error: unknown) => {
-        if (controller.signal.aborted) return
-        console.error(error)
-        root.replaceChildren()
-        setStatus('failed')
-      })
+      prepareWorldMirror(controller.signal).then(result => {
+        if (!controller.signal.aborted) setApp(result)
+      }).catch(error => { if (!controller.signal.aborted) fail(error) })
     }, 0)
     return () => { clearTimeout(timer); controller.abort() }
-  }, [])
-  return <>
-    {status === 'loading' && <p id="loading" className={styles.loading} role="status">Loading...</p>}
-    {status === 'failed' && <p id="loading" className={styles.loading} role="alert">Could not load WorldMirror. <button className="light" onClick={()=>location.reload()}>Retry</button></p>}
-    <div className={styles.mount} ref={host} />
-  </>
+  }, [fail])
+  if (failed || !app) return <LoadStatus failed={failed} />
+  return <div className={styles.mount}><Shell app={app} fail={fail} /></div>
 }

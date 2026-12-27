@@ -20,6 +20,7 @@ test('static export contains the Next shell and unchanged assets only',()=>{
     const file='core/'+name+'.js'
     assert.deepEqual(readFileSync('out/'+file),readFileSync(file))
   }
+  for(const file of ['core/base.css','core/tokens.css'])assert.deepEqual(readFileSync('out/'+file),readFileSync(file))
   for(const name of ['countries','regions','news','community','library','courses','maps','media']){
     const file='data/'+name+'.json'
     assert.deepEqual(readFileSync('out/'+file),readFileSync(file))

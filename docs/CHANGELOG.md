@@ -43,3 +43,7 @@
 ## Phase 2A · ২০২৬-১২-২৭
 
 Next.js App Router ও TypeScript-এ startup স্থানান্তর। engine ও আটটি JSON অপরিবর্তিত। legacy/vanilla-তে আগের entry point সংরক্ষিত। এখন production export-এর ওপর regression tests চলে।
+
+## Phase 2B · ২০২৬-১২-২৭
+
+হেডার, নিচের ট্যাব, মেনু, দেশ নির্বাচন ও লোডিং React-এ স্থানান্তর। core/tokens.css-এ সাধারণ স্টাইলের মান রাখা হয়েছে। সরাসরি হ্যাশ লিংক থেকে ডায়ালগ বন্ধ করার সময় Next.js-এর history state সংরক্ষণ করা হয়। ডেটা ও স্টোরেজ ফরম্যাট অপরিবর্তিত। আগের সংস্করণে ফিরতে develop-এ এই কমিট revert করে preview যাচাই করো।
