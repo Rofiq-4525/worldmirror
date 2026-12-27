@@ -1,4 +1,8 @@
+import {createStorage} from './storage.js'
+import {resolveLink,stableLink,courses} from './identity.js'
+
 export async function start(wmData,readData){
+const vault=createStorage(local)
 
 // ---------------------------------------------------------------------------
 // ১) এখানে তোমার Firebase কনফিগ বসাও (প্রস্তুত হলে)
@@ -16,7 +20,6 @@ service cloud.firestore {
 */
 // Private preview uses the built-in browser-only backend.
 const firebaseConfig = {apiKey:"PLACEHOLDER_API_KEY"};
-const cloudinaryUploadPreset = "";
 const IS_CONFIGURED = firebaseConfig.apiKey !== "PLACEHOLDER_API_KEY";
 
 const LEVELS = ["division", "district", "upazila", "union", "village"];
@@ -135,7 +138,7 @@ let changes={}
 async function change(id,value){
  if(!isLoggedIn())throw Error()
  let next={...changes,[id]:value}
- if(cloud())await fb.setDoc(doc('edits',id),{value});else await local('edits',next)
+ if(cloud())await fb.setDoc(doc('edits',id),{value});else await vault.publicEdits(next)
  changes=next;if(value)demoRegions[id]=value;else delete demoRegions[id]
 }
 const DEMO_ADMIN = { email: "demo@jomin.app", password: "demo1234" };
@@ -198,7 +201,16 @@ function parseHash() {
   if (parts.length === 0) return { route: "home" };
   if (parts[0] === "admin") return { route: "admin" };
   if (parts[0] === "search") return { route: "search" };
-  if (parts[0] === "region" && parts[1]) return { route: "region", id: decodeURIComponent(parts[1]) };
+  if (parts[0] === "west") return {route:"atlas", id:"inwb"};
+  if (parts[0] === "region") {
+    if (parts.length !== 2) return {route:"invalid-region"};
+    try {
+      return {route:"region", id:decodeURIComponent(parts[1])};
+    } catch (error) {
+      if (!(error instanceof URIError)) throw error;
+      return {route:"invalid-region"};
+    }
+  }
   return { route: "home" };
 }
 const upBtn=document.getElementById('jlUp')
@@ -243,6 +255,7 @@ function record(hash,path=null){
  controls()
 }
 function navigate(hash){
+ hash=stableLink(hash)
  if((location.hash||'#/')===hash&&!entry.path){
   if(overlay)closeLayer()
   if(hash==='#/'||hash==='#/search'){
@@ -332,7 +345,6 @@ document.addEventListener("keydown", (e) => {
 
 
 
-const {wmStories}=wmData.news;
 
 
 
@@ -345,8 +357,9 @@ const {wmStories}=wmData.news;
 
 const wnQuickStates=new Map()
 let wnCountry='',wnTag='',wnTone=0,wnTopic=0,wnFollows=new Set(),wnOrigin=null
-try{wnFollows=new Set(JSON.parse(localStorage.getItem('wm.news.follow')||'[]'))}catch{}
+
 function worldNews(id){
+ const {wmStories}=wmData.news
  const article=wmStories[id], root=document.createElement('main')
  root.className='wNews';appRoot.replaceChildren(root)
  const photo=i=>'<span class="wnImage" aria-hidden="true" style="--x:'+i%3*50+'%;--y:'+Math.floor(i/3)*50+'%"></span>'
@@ -355,7 +368,7 @@ function worldNews(id){
   const [code,title,p,q]=article
   root.innerHTML='<div class="wnTools"><button id="wnBack">← World News</button><button id="wnFollow"></button></div><article class="wnArticle" lang="bn"><div class="wnDemo">নমুনা সংবাদ · কাল্পনিক ঘটনা ও ছবি</div><h1>'+title+'</h1>'+photo(id)+'<p>'+p+'</p><p>'+q+'</p></article>'
   const follow=$('#wnFollow'),sync=()=>{follow.textContent=(wnFollows.has(code)?'Following ':'Follow ')+atlas.get(code).en;follow.setAttribute('aria-pressed',wnFollows.has(code))}
-  sync();follow.onclick=()=>{if(wnFollows.has(code))wnFollows.delete(code);else wnFollows.add(code);sync();try{localStorage.setItem('wm.news.follow',JSON.stringify([...wnFollows]))}catch{}}
+  sync();follow.onclick=()=>{if(wnFollows.has(code))wnFollows.delete(code);else wnFollows.add(code);sync();try{vault.write('news',[...wnFollows])}catch{}}
   $('#wnBack').onclick=()=>wnOrigin===entry.key?history.back():navigate('#/world-news')
   return
  }
@@ -424,7 +437,7 @@ function worldNews(id){
   }
  }
  function feed(reset=false){
-  const order=wnTopic===1?[3,1,0,2,8,6,4,7,5]:[0,2,1,3,5,8,4,7,6]
+  const order=(wnTopic===1?[3,1,0,2,8,6,4,7,5]:[0,2,1,3,5,8,4,7,6]).filter(n=>wmStories[n])
   if(!wnTopic)order.sort((a,b)=>score(b)-score(a))
   const ids=order.filter(i=>Number(i>=4)===wnTone&&(wnTopic!==4||follows(i))&&(!wnCountry||wmStories[i][0]===wnCountry)&&(!wnTag||tags[i].includes(topics.indexOf(wnTag))))
   brief(ids)
@@ -469,7 +482,7 @@ function worldNews(id){
   const k=b.dataset.follow
   if(k){
    if(wnFollows.has(k))wnFollows.delete(k);else wnFollows.add(k)
-   try{localStorage.setItem('wm.news.follow',JSON.stringify([...wnFollows]))}catch{}
+   try{vault.write('news',[...wnFollows])}catch{}
    b.outerHTML=followButton(k);feed();return
   }
   const v=b.dataset.value
@@ -493,7 +506,6 @@ function worldNews(id){
  feed()
 }
 
-const {cmPeople,cmTopics,cmSeed}=wmData.community;
 
 
 
@@ -513,22 +525,24 @@ const {cmPeople,cmTopics,cmSeed}=wmData.community;
 
 
 
-let cm={authors:[0,1],topics:[],likes:[],saved:[],comments:{},own:[]}
-try{Object.assign(cm,JSON.parse(localStorage.getItem('wm.community.v1')||'{}'))}catch{}
+let cm
+
 let cmType=0,cmTab=0,cmFilter=-1
 const cmViews=new Map(),cmProfileTabs=new Map()
 function community(id){
+ const {cmPeople,cmTopics,cmSeed}=wmData.community
  const profile=/^profile-[0-3]$/.test(id)?Number(id.slice(-1)):null
  const root=document.createElement('main');root.className='wNews cm';appRoot.replaceChildren(root)
  document.title='Community — WorldMirror'
  const items=[...cm.own,...cmSeed],story=items.find(x=>x.id===id)
  const marks={like:'M12 21 3 12C-2 5 7 0 12 7 17 0 26 5 21 12Z',comment:'M4 4h16v13H9l-5 4Z',share:'M12 15V2m-5 5 5-5 5 5M6 10H3v11h18V10h-3',save:'M5 3h14v18l-7-5-7 5Z',write:'M4 20l5-1L21 7l-4-4L5 15Zm10-14 4 4'}
  function iconCM(k,on=false){return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="'+(on?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+marks[k]+'"/></svg>'}
+ if(id!==undefined && profile===null && !story)return unavailable('community')
  const tab=(labels,active,key)=>labels.map((t,i)=>'<button data-'+key+'="'+i+'" aria-pressed="'+(i===active)+'">'+t+'</button>').join('')
  root.innerHTML=(story||profile!==null?'<button class="cmBack">← '+(cmViews.get(entry.key)==='profile'?'Profile':cmViews.get(entry.key)==='story'?'Back':'Community')+'</button>':'<div class="wnNav"><nav aria-label="Content" class="wnTone">'+tab(['Posts','Articles'],cmType,'type')+'</nav><nav class="wnTopics" aria-label="Community feed">'+tab(['Following','Explore','Topics','Saved'],cmTab,'tab')+'</nav></div><div class="cmCompose"><button data-author="3" aria-label="My profile">'+avatar(3)+'</button><button class="cmWrite" data-act="write">'+iconCM('write')+(cmType?'Write an article':'Write a post')+'</button></div>')+'<div class="cmFeed"></div><dialog class="wnSheet cmSheet"><div class="wnInner"><header><h2></h2><button class="wnClose" aria-label="Close">×</button></header><div class="cmPanel"></div></div></dialog><div role="status" class="cmMsg"></div>'
  const feed=root.querySelector('.cmFeed'),dialog=root.querySelector('dialog'),panel=root.querySelector('.cmPanel')
  function tell(msg){const el=root.querySelector('.cmMsg');el.textContent=msg;setTimeout(()=>el.textContent='',2400)}
- function save(){try{localStorage.setItem('wm.community.v1',JSON.stringify(cm))}catch{tell('Changes are temporary in this browser.')}}
+ function save(){try{vault.write('community',cm)}catch{tell('Changes are temporary in this browser.')}}
  function toggle(k,v){cm[k]=cm[k].includes(v)?cm[k].filter(x=>x!==v):[...cm[k],v];save()}
  function avatar(a,cover=false){
   const src=a===3&&cm.profile?.[cover?'cover':'photo']
@@ -560,7 +574,7 @@ function community(id){
      c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale))
      c.getContext('2d').drawImage(img,0,0,c.width,c.height);img.close();next[key]=c.toDataURL('image/jpeg',.85)
     }
-    localStorage.setItem('wm.community.v1',JSON.stringify({...cm,profile:next}))
+    vault.write('community',{...cm,profile:next})
     cm.profile=next;closeLayer();paint()
    }catch{status.textContent='Could not save. Try a smaller photo or check browser storage.'}
   }
@@ -623,7 +637,6 @@ function community(id){
  paint()
 }
 
-const {wmBooks}=wmData.library;
 
 
 
@@ -634,14 +647,16 @@ const {wmBooks}=wmData.library;
 
 
 
-let wmShelfType=0,wmShelfTab=0,wmShelfFilter='',wmShelfQ='',wmReading={saved:[],pages:{},last:[]}
-try{Object.assign(wmReading,JSON.parse(localStorage.getItem('wm.read.v1')||'{}'))}catch{}
+let wmShelfType=0,wmShelfTab=0,wmShelfFilter='',wmShelfQ='',wmReading
+
 const wmReaderEntries=new Set()
 function wmLibrary(id){
+ const {wmBooks}=wmData.library
+ const {cmPeople}=wmData.community
  const root=document.createElement('main');root.className='wNews lb';appRoot.replaceChildren(root)
  const writer=i=>i<6?cmPeople[wmBooks[i][1]][0]:'বিশ্বদর্পন'
  const name=i=>wmBooks[i][0]
- const storeRead=()=>{try{localStorage.setItem('wm.read.v1',JSON.stringify(wmReading))}catch{root.querySelector('.lbHint').textContent='Session only'}}
+ const storeRead=()=>{try{vault.write('reading',wmReading)}catch{root.querySelector('.lbHint').textContent='Session only'}}
  const cover=i=>'<span class="lbArt" style="--x:'+i%3*50+'%;--y:'+Math.floor(i/3)*50+'%;--ink:'+(i%2?'#392e24':'#fff9e9')+'"><span lang="bn">'+E(i<6?name(i):writer(i))+'</span></span>'
  const tile=i=>'<button class="lbTile" data-read="'+i+'">'+cover(i)+'<b>'+E(name(i))+'</b><small>'+E(writer(i))+'</small></button>'
  const grid=ids=>'<div class="lbGrid">'+ids.map(tile).join('')+'</div>'
@@ -666,7 +681,7 @@ function wmLibrary(id){
  root.innerHTML='<div class="wnNav"><nav class="wnTone">'+tabs(['E-books','Magazines'],wmShelfType,'kind')+'</nav><nav class="wnTopics">'+tabs(['For You','Latest','Categories','Authors','My Library'],wmShelfTab,'shelf')+'</nav></div><div class="lbFind">'+icon(1)+'<input type="search" placeholder="Search by title or author" aria-label="Search library"></div><div class="lbResults"></div>'
  const input=root.querySelector('input'),results=root.querySelector('.lbResults');input.value=wmShelfQ
  function show(){
-  const base=wmShelfType?[6,7,8]:[0,1,2,3,4,5],filter=i=>wmShelfTab===2?wmBooks[i][2]:writer(i)
+  const base=(wmShelfType?[6,7,8]:[0,1,2,3,4,5]).filter(n=>wmBooks[n]),filter=i=>wmShelfTab===2?wmBooks[i][2]:writer(i)
   let ids=base.filter(i=>norm(name(i)+writer(i)+wmBooks[i][2]).includes(norm(wmShelfQ)))
   let html=''
   if(wmShelfTab===2||wmShelfTab===3){
@@ -697,7 +712,6 @@ function wmLibrary(id){
  show()
 }
 
-const {wmCourses}=wmData.courses;
 
 
 
@@ -714,14 +728,16 @@ const {wmCourses}=wmData.courses;
 
 
 
-let csMode=0,csQ='',csData={},csRun=null
-try{csData=JSON.parse(localStorage.getItem('wm.courses.v1')||'{}')||{}}catch{}
+let csMode=0,csQ='',csData,csRun=null
+
 const csVisits=new Set()
 function showCourses(route,id){
+ const {wmCourses}=wmData.courses
+ const {wmBooks}=wmData.library || {}
  const root=document.createElement('main');root.className='wNews lb cs';appRoot.replaceChildren(root)
  const quiz=route==='quiz',key=quiz?'quiz':'study',i=/^[0-4]$/.test(id)?+id:-1
  const state=n=>csData[n]??={done:[],page:0}
- const save=()=>{try{localStorage.setItem('wm.courses.v1',JSON.stringify(csData))}catch{root.querySelector('.csNote').textContent='Session only'}}
+ const save=()=>{try{vault.write('courses',csData)}catch{root.querySelector('.csNote').textContent='Session only'}}
  const art=n=>{const j=wmCourses[n][0];return '<span aria-hidden="true" class="csPic"><span class="lbArt" style="--x:'+j%3*50+'%;--y:'+Math.floor(j/3)*50+'%"></span></span>'}
  const go=path=>{navigate('#/'+path);csVisits.add(entry.key)}
  const tabs=(arr,index,k)=>arr.map((t,j)=>'<button data-'+k+'="'+j+'" aria-pressed="'+(index===j)+'">'+t+'</button>').join('')
@@ -761,7 +777,7 @@ function showCourses(route,id){
    body.innerHTML='<small>Question '+(q+1)+' of 2</small><h2>'+item[3]+'</h2>'+item[4].map((v,n)=>'<button class="csAnswer" data-answer="'+n+'" '+(picked!==undefined?'disabled':'')+'>'+v+(picked!==undefined&&item[5]===n?' ✓':picked===n?' ✗':'')+'</button>').join('')+(picked===undefined?'':'<p>'+(picked===item[5]?'সঠিক উত্তর।':'সঠিক উত্তর — '+item[4][item[5]])+'</p><button data-cs="next" class="csMain">'+(q?'See score':'Next question →')+'</button>')
    return
   }
-  body.innerHTML='<div class="cmTags">'+tabs(lessons.map((_,n)=>'Lesson '+(n+1)+(st.done.includes(n)?' ✓':'')),p,'lesson')+'</div><h2>'+l[0]+'</h2><p>'+l[1]+'</p><div class="csTask"><small>Practice</small><p>'+l[2]+'</p></div><button class="csMain" data-cs="complete">'+(st.done.includes(1-p)?'Finish & take quiz':'Complete & continue →')+'</button><button class="csLink" data-nav="library/'+book+'">Library · '+wmBooks[book][0]+' →</button>'
+  body.innerHTML='<div class="cmTags">'+tabs(lessons.map((_,n)=>'Lesson '+(n+1)+(st.done.includes(n)?' ✓':'')),p,'lesson')+'</div><h2>'+l[0]+'</h2><p>'+l[1]+'</p><div class="csTask"><small>Practice</small><p>'+l[2]+'</p></div><button class="csMain" data-cs="complete">'+(st.done.includes(1-p)?'Finish & take quiz':'Complete & continue →')+'</button>' +(wmBooks?.[book] && wmData.community ? '<button class="csLink" data-nav="library/'+book+'">Library · '+wmBooks[book][0]+' →</button>' : '')
  }
  function track(){st.started=true;st.time=Date.now();save()}
  if(!quiz)track()
@@ -776,41 +792,61 @@ function showCourses(route,id){
    st.page=1-st.page;track()
   }
   if(d.answer!==undefined)csRun.answers[csRun.q]=+d.answer
-  if(d.cs==='next'&&++csRun.q===2)st.score=Math.max(st.score||0,csRun.answers.filter((v,n)=>v===lessons[n][5]).length)
+  if(d.cs==='next'&&++csRun.q===2){
+    const score=csRun.answers.filter((v,n)=>v===lessons[n][5]).length
+    st.score=Math.max(st.score||0,score)
+    const {quiz,lessons:ids}=courses[i]
+    ;(st.attempts??=[]).push({id:crypto.randomUUID(),quiz,score,time:Date.now(),
+      answers:Object.fromEntries(ids.map((lesson,n)=>[lesson,csRun.answers[n]]))})
+   }
   if(d.cs==='retry')csRun=null
   save();render();if(d.cs!=='save'&&d.answer===undefined)scrollTo(0,0)
  }
  render()
 }
 
+function unavailable(route){
+  page('Content unavailable','<button class="light" data-nav="'+route+'">Back</button>')
+}
 async function drawRoute() {
-  const { route, id } = parseHash();
+  const {route,id:alias}=parseHash()
   document.getElementById("modalRoot").innerHTML = "";
   closeDrawer();
   document.title='WorldMirror';
   updateActiveTab(route==='write'?'book':route==='quiz'?'study':route);
+  const needs = {'world-news':['news'],community:['community'],library:['library','community'],study:['courses'],quiz:['courses']}
+  const missing = Object.hasOwn(needs,route) && needs[route].find(key=>!wmData[key])
+  if(missing){
+    page('Could not load','<p>'+missing+'.json is unavailable.</p><button class="light" data-retry>Retry</button>')
+    const retry=appRoot.querySelector('[data-retry]')
+    retry.onclick=async()=>{
+      retry.disabled=true
+      try{
+        wmData[missing]=await readData(missing)
+      }catch(error){
+        console.error(error)
+        retry.disabled=false
+        return
+      }
+      // A late response must not replace the page the user navigated to.
+      if(retry.isConnected)await renderRoute()
+    }
+    return
+  }
+  const id=resolveLink(route,alias,wmData)
+  if(id===null)return unavailable(route)
   if(route==='atlas'){updateActiveTab('home');return showAtlas(id)}
   if(route==='library')return wmLibrary(id)
   if(route==='study'||route==='quiz')return showCourses(route,id)
   if(route==='community')return community(id)
   if(route==='world-news')return worldNews(id)
-  if(Object.hasOwn(sectionTitles,route)){
-    const title=sectionTitles[route]
-    document.title=title+' — WorldMirror'
-    page(title,'')
-    if(route==='study'){
-      const head=appRoot.querySelector('.worldHead')
-      head.classList.add('studyHead')
-      head.insertAdjacentHTML('beforeend','<button type="button" class="studyQuiz" data-nav="quiz">'+icon(5)+'Quiz</button>')
-    }
-    return
-  }
   if(route==='book')return book()
   if(route==='account')return account()
   if(route==='district')return district()
   if(route==='write')return write(id)
   if(route==='admin'&&cloud()&&!admin)return page('Admin panel','<p>Admin access required.</p><button class="light" data-nav="account">Account</button>')
   if (route === "home") return renderHome();
+  if (route === "invalid-region") return page('Invalid region link','<button class="light" data-nav="">Home</button>')
   if (route === "region") return renderRegionPage(id);
   if (route === "admin") return renderAdmin();
   if (route === "search") return renderSearchPage();
@@ -879,7 +915,6 @@ paths.push(
 )
 function icon(i){return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="'+paths[i]+'"/></svg>'}
 const tabs=['','search','book','account']
-const sectionTitles={quiz:'Quiz',study:'Courses',community:'Community',library:'Library','world-news':'World News'}
 $('#notebookBtn').innerHTML=icon(2)
 $('.drawer-links').innerHTML=['Home','Search','My diary','Account','My district','Admin panel'].map((x,i)=>`<div class="drawer-link" data-nav="${[...tabs,'district','admin'][i]}">${x}</div>`).join('')
 const art={
@@ -937,7 +972,7 @@ function boundaries(){
  if(!boundaryCache)boundaryCache=(async()=>{
  const bytes=Uint8Array.from(atob((await readData("maps")).gzip),c=>c.charCodeAt(0))
  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json()
- })()
+ })().catch(error=>{boundaryCache=null;throw error})
  return boundaryCache
 }
 let maps
@@ -1249,7 +1284,12 @@ async function globe(cv,lon,lat,live=false){
    async function choose(a,silent=false){
     const id=++request,country=!a.unit
     if(!silent&&country&&!current()&&z<1.95){const cont=continent(a.key);if(!cont)return;enter(cont);return}
-    const db=await boundaries()
+    let db
+    try{db=await boundaries()}catch(error){
+     console.error('Map boundaries unavailable',error)
+     if(id===request&&stage.isConnected)alert('Could not load map boundaries. Select the area again to retry.')
+     return
+    }
     if(id!==request||!stage.isConnected)return
     const rows=(db[a.key]||[]).map(([key,name,b,color,path,size])=>({key,name:regionName(region(key))||atlas.get(key)?.label||name||key,b,color,size,unit:true,x:(180+b[4])/360,y:(90-b[5])/180,path:new Path2D(path)}))
     const box=a.b||focus[a.key]||(rows.length?[Math.min(...rows.map(r=>r.b[0])),Math.min(...rows.map(r=>r.b[1])),Math.max(...rows.map(r=>r.b[2])),Math.max(...rows.map(r=>r.b[3]))]:[360*a.x-180.16,89.84-180*a.y,360*a.x-179.84,90.16-180*a.y])
@@ -1471,15 +1511,13 @@ countryListBox.onclick=e=>{
  if(!code)return
  if(code!==selectedCountry){
   applyCountry(code)
-  try{localStorage.setItem('wm.country',code)}catch{}
+  try{vault.setCountry(code)}catch{}
   const {route}=parseHash()
   if(['home','atlas','region','search','district'].includes(route))renderRoute(positions.get(entry.key))
  }
  closeLayer()
 }
-let initialCountry='BD'
-try{initialCountry=localStorage.getItem('wm.country')||'BD'}catch{}
-applyCountry(initialCountry)
+applyCountry('BD')
 
 const atlasUrl=k=>k==='world'?'atlas':'atlas/'+k
 function trailWorld(key){
@@ -1533,8 +1571,8 @@ async function savePlace(parent,key){
  const next={...preferences,...districtDefaults(districtId),[parent]:key}
  if(cloud()&&me)await fb.setDoc(doc('users',uid()),{places:next,...(districtId?{district:key}:{})},{merge:true})
  else{
-  await local('places:'+uid(),next)
-  if(districtId)await local('district:'+uid(),key)
+  await vault.savePersonal('places',next)
+  if(districtId)await vault.savePersonal('district',key)
  }
  preferences=next
  if(districtId)myDistrict=districtId
@@ -1859,40 +1897,57 @@ async function digest(p,s){
 }
 const uid=()=>me?.uid||'guest', cloud=()=>backend==='firebase', doc=(...p)=>fb.doc(fb.db,...p)
 async function loadUser(){
+ vault.use(me?(cloud()?'auth':'demo'):'guest',me?.uid)
+ applyCountry(vault.country())
+ wnFollows=new Set(vault.read('news',[]))
+ cm=vault.read('community',{authors:[0,1],topics:[],likes:[],saved:[],comments:{},own:[]})
+ wmReading=vault.read('reading',{saved:[],pages:{},last:[]})
+ csData=vault.read('courses',{})
+ csRun=null
+ cmType=cmTab=wmShelfType=wmShelfTab=wnTone=wnTopic=csMode=0
+ wnTag=wnCountry=csQ=wmShelfQ=wmShelfFilter=''
+ cmFilter=-1
+ wnQuickStates.clear();cmProfileTabs.clear();cmViews.clear();wmReaderEntries.clear();csVisits.clear()
  let savedPlaces
  if(cloud()&&me){
  admin=(await me.getIdTokenResult()).claims.admin===true
- let info=await fb.getDoc(doc('users',uid()));savedPlaces=info.data()?.places;myDistrict=info.data()?.district||await local('district:guest')||''
+ let info=await fb.getDoc(doc('users',uid()));savedPlaces=info.data()?.places;myDistrict=info.data()?.district||''
  notes=(await fb.getDocs(fb.collection(fb.db,'users',uid(),'notes'))).docs.map(d=>d.data())
- }else{savedPlaces=await local('places:'+uid());myDistrict=await local('district:'+uid())||await local('district:guest')||'';notes=me?await local('notes:'+uid())||[]:[]}
+ }else{
+   savedPlaces=await vault.personal('places',uid())
+   myDistrict=await vault.personal('district',uid())||''
+   notes=me?await vault.personal('notes',uid())||[]:[]
+ }
  preferences={...districtDefaults(myDistrict),...(savedPlaces||{})}
 }
 function page(t,body){appRoot.innerHTML=`<main class="wrap"><h2>${t}</h2>${body}</main>`;worldSearch(appRoot.querySelector("main > h2"))}
 function district(){
  page('My district',`<form class="panel"><label>Choose your district<select id="dist" required><option value="">Select district</option>${[false,true].map(w=>`<optgroup label="${w?atlas.get('inwb').label:placeLang==='bn'?'পূর্ববঙ্গ':'East Bengal'}">${districtList().filter(r=>west(r)===w).map(r=>`<option value="${r.id}" ${myDistrict===r.id?'selected':''}>${E(regionName(r))}</option>`).join('')}</optgroup>`).join('')}</select></label><button class="solid">Save</button></form>`)
- $('form').onsubmit=async e=>{e.preventDefault();let id=$('#dist').value;await savePlace(region(id).parent,id);navigate(west(region(id))?'#/west':'#/')}
+ appRoot.querySelector('form').onsubmit=async e=>{e.preventDefault();let id=$('#dist').value;await savePlace(region(id).parent,id);navigate(west(region(id))?'#/region/'+encodeURIComponent(id):'#/')}
 }
 function account(signup=false,next='account'){
  let msg=cloud()?'':storage?'Accounts, photos and notes are stored in this browser only. Clearing browser data removes them. Use a separate test password.':'Storage is disabled. Your data will be lost when you close this page.'
- if(me){page('My account',`<section class="panel"><h3>${E(me.displayName||me.email)}</h3><p>${E(me.email)}</p><p>${msg}</p><button class="row" data-nav="district">My district · ${E(regionName(region(myDistrict))||'Select')}</button><button class="row" data-nav="book">Diary · ${bn(notes.length)} notes</button><button id="out" class="light">Sign out</button></section>`);$('#out').onclick=async()=>{if(cloud())await fb.signOut(fb.auth);await local('session',null);me=null;admin=demoLoggedIn=false;await loadUser();navigate('#/')};return}
+ if(me){page('My account',`<section class="panel"><h3>${E(me.displayName||me.email)}</h3><p>${E(me.email)}</p><p>${msg}</p><button class="row" data-nav="district">My district · ${E(regionName(region(myDistrict))||'Select')}</button><button class="row" data-nav="book">Diary · ${bn(notes.length)} notes</button><button id="out" class="light">Sign out</button></section>`);$('#out').onclick=async()=>{if(cloud())await fb.signOut(fb.auth);if(storage&&vault.persistent)return vault.switchTo(null,'');me=null;admin=demoLoggedIn=false;await loadUser();navigate('#/')};return}
  page(signup?'Create account':'Sign in',`<form class="panel">${signup?'<label>Name<input name="nick" required maxlength="60"></label>':''}<label>Email<input type="email" name="email" required autocomplete="email"></label><label>Password<input type="password" name="pass" required minlength="6" placeholder="At least 6 characters"></label><p class="warn" id="error"></p><div class="line"><button class="solid" id="submit">${signup?'Register':'Sign in'}</button><button type="button" id="switch">${signup?'Sign in':'Create an account'}</button></div><p style="margin-top:16px;font-size:14px">${msg}</p></form>`)
  $('#switch').onclick=()=>account(!signup,next)
- $('form').onsubmit=async e=>{
- e.preventDefault();let f=new FormData(e.target),email=f.get('email').trim().toLowerCase(),p=f.get('pass'),displayName=f.get('nick')?.trim(),k='user:'+email
+ appRoot.querySelector('form').onsubmit=async e=>{
+ e.preventDefault();let f=new FormData(e.target),email=f.get('email').trim().toLowerCase(),p=f.get('pass'),displayName=f.get('nick')?.trim()
  $('#submit').disabled=true
  try{
  if(cloud()){let a=await (signup?fb.createUserWithEmailAndPassword:fb.signInWithEmailAndPassword)(fb.auth,email,p);me=a.user;if(signup)await fb.updateProfile(me,{displayName})}
- else{let a=await local(k)
- if(signup){if(a)throw 'This email is already registered.';let u=crypto.randomUUID();a={uid:u,email,displayName,hash:await digest(p,u)};await local(k,a)}
+ else{let a=await vault.registration(email)
+ if(signup){if(a)throw 'This email is already registered.';let u=crypto.randomUUID();a={uid:u,email,displayName,hash:await digest(p,u)};await vault.registration(email,a)}
  if(!a||(!signup&&a.hash!==await digest(p,a.uid)))throw 'Incorrect email or password.'
- me={uid:a.uid,email,displayName:a.displayName};await local('session',me)}
+ const user={uid:a.uid,email,displayName:a.displayName}
+ if(storage&&vault.persistent)return await vault.switchTo(user,next)
+ me=user}
  await loadUser();if(location.hash==='#/'+next)renderRoute();else navigate('#/'+next)
  }catch(err){$('#error').textContent=typeof err==='string'?err:'Check your connection or account details.';$('#submit').disabled=false}}
 }
 async function saveNote(n,remove=false){
  const list=notes.filter(x=>x.id!==n.id);if(!remove)list.unshift(n)
  if(cloud()){let ref=doc('users',uid(),'notes',n.id);if(remove)await fb.deleteDoc(ref);else await fb.setDoc(ref,n)}
- else await local('notes:'+uid(),list)
+ else await vault.savePersonal('notes',list)
  notes=list
 }
 function book(){
@@ -1908,7 +1963,12 @@ function write(id){
  $('#clear').onclick=()=>{photo='';$('#file').value='';show()}
  $('#file').onchange=async e=>{let f=e.target.files[0];if(!f)return;$('#save').disabled=true
  try{let im=await createImageBitmap(f),c=document.createElement('canvas'),scale=Math.min(1,1100/Math.max(im.width,im.height));c.width=im.width*scale;c.height=im.height*scale;c.getContext('2d').drawImage(im,0,0,c.width,c.height);im.close();let v=c.toDataURL('image/jpeg',.76);if(v.length>900000)v=c.toDataURL('image/jpeg',.48);if(v.length>900000)throw Error();photo=v;show();$('#error').textContent=''}catch{$('#error').textContent='Choose a smaller image.'}finally{$('#save').disabled=false}}
- $('form').onsubmit=async e=>{e.preventDefault();$('#save').disabled=true;try{if(cloud()&&photo.startsWith('data:')&&cloudinaryUploadPreset)photo=await uploadPhoto(photo);await saveNote({id:n?.id||crypto.randomUUID(),place:$('#place').value,date:$('#date').value,body:$('#body').value,photo});navigate('#/book')}catch{$('#error').textContent='Could not save. Check storage or connection.';$('#save').disabled=false}}
+ appRoot.querySelector('form').onsubmit=async e=>{e.preventDefault();$('#save').disabled=true;try{if(cloud()&&photo.startsWith('data:')){
+   $('#error').textContent='Photo upload is unavailable. Remove the photo to save without it.'
+   $('#save').disabled=false
+   return
+  }
+  await saveNote({id:n?.id||crypto.randomUUID(),place:$('#place').value,date:$('#date').value,body:$('#body').value,photo});navigate('#/book')}catch{$('#error').textContent='Could not save. Check storage or connection.';$('#save').disabled=false}}
 }
 
 async function renderRegionPage(id) {
@@ -1929,7 +1989,7 @@ async function renderRegionPage(id) {
   let region;
   try { region = await Api.getRegion(id); }
   catch (e) { console.error(e); main.innerHTML = `<p class="error-state">Could not load information.</p>`; return; }
-  if (!region) { main.innerHTML = `<p class="error-state">No information found for this area.</p>`; return; }
+  if (!region) { header.querySelector('#regionTitle').textContent='Area not found'; main.innerHTML = `<p class="error-state">No information found for this area.</p>`; return; }
 
   document.title = `${regionName(region)} — WorldMirror`;
   header.setAttribute("data-level", region.level);
@@ -2379,7 +2439,7 @@ async function boot(){
  if(cloud()){
  await fb.auth.authStateReady();me=fb.auth.currentUser
  for(let d of (await fb.getDocs(fb.collection(fb.db,'edits'))).docs)changes[d.id]=d.data().value
- }else{me=await local('session');changes=await local('edits')||{}}
+ }else{me=await vault.session();changes=await vault.publicEdits()||{}}
  for(let [id,v] of Object.entries(changes)){if(v)demoRegions[id]=v;else delete demoRegions[id]}
  await loadUser()
  await renderRoute()

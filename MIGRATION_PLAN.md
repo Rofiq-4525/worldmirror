@@ -1,0 +1,110 @@
+# WorldMirror · ধাপে ধাপে মাইগ্রেশন
+
+Softorik · ২৭ ডিসেম্বর ২০২৬ · পরিকল্পনা ১.০
+
+**অবস্থা** — ২৭ ডিসেম্বর ২০২৬। নিচে স্থানীয় Phase 1B পর্যন্ত যাচাইকৃত ফল দেওয়া হয়েছে। প্রতিটি ধাপ শেষে সংশ্লিষ্ট commit বা snapshot, পরীক্ষার ফল ও বাকি ঝুঁকি লিখে ঘরে টিক দাও। [কাঠামো](PROJECT_ARCHITECTURE.md) ও [কাজের নিয়ম](AGENTS.md) পাশাপাশি পড়ো।
+
+## ০ · কোন সংস্করণ থেকে শুরু হবে
+
+পর্যালোচনার কপি `WorldMirror-LiveServer-Fix.zip`। এই কপির SHA-256 নিচে দেওয়া হলো।
+
+`5c41e6181d5c62658f1a1b5c22eacdac25c5f82572d22a46679da9c9a0489157`
+
+- [x] বর্তমান কপি, ZIP ও Git অবস্থা তুলনা নথিভুক্ত। স্থানীয় .git নেই। remote তুলনা বাকি।
+- [x] Assessment0-20261227-050139-এর ২৯টি ফাইল যাচাইকৃত। বর্তমান স্থানীয় কপি অস্থায়ী রেফারেন্স।
+- [ ] স্থানীয় HTTP সার্ভারে নতুন browser profile দিয়ে চালাও। মোবাইল ও ডেস্কটপে নিচের গ্রহণযোগ্যতা তালিকা অনুসারে ভিডিও বা screenshot, console ও network ফল রাখো। ব্যক্তিগত ডেটা বাদ দাও।
+
+**এই কপির পর্যবেক্ষণ** — app.js সাতটি JSON পড়ে, template বসিয়ে পাঁচটি DOM ID পরীক্ষা করে start চালায়। maps.json আলাদাভাবে লোড হয়। আটটি JSON পড়া গেছে। media.json-এ ৮৭২টি key আছে। URL-গুলোর প্রাপ্যতা আলাদাভাবে যাচাই করতে হবে। এই ZIP-এ core/layout.html নেই। অন্য কপিতে থাকলে ব্যবহার খুঁজে দেখো।
+
+**পরবর্তী ধাপে যাওয়ার শর্ত** — উৎস সংরক্ষিত, চালানোর পদ্ধতি পুনরাবৃত্তিযোগ্য এবং আগের ত্রুটি ও কাঙ্ক্ষিত আচরণ পৃথক তালিকায় আছে।
+
+## ১ · পুরোনো অ্যাপের গুরুত্বপূর্ণ ত্রুটি যাচাই
+
+- [x] দুই মাপে পাঁচটি DOM ID ও সক্রিয় ট্যাব যাচাই। শুধু হেডার দেখানোর সমস্যা পুনরুৎপাদিত হয়নি।
+- [x] My District, Sign in, registration ও Notebook submit tests/phase1a.cjs দিয়ে পরীক্ষা।
+- [x] অনুপস্থিত uploadPhoto নির্ভরতা সরানো হয়েছে। স্থানীয় ছবি ও simulated unavailable branch পরীক্ষিত। live upload বন্ধ।
+- [x] ঐচ্ছিক JSON ত্রুটিতে feature Retry এবং আবশ্যিক regions ব্যর্থতায় Reload Retry পরীক্ষিত।
+
+**ফেরার পথ** — প্রতিটি সংশোধন আলাদা রাখো। নতুন ত্রুটি হলে শুধু সংশ্লিষ্ট পরিবর্তন ফিরিয়ে পুরোনো test আবার চালাও।
+
+## ২ · আলাদা Next.js ভিত্তি
+
+- [ ] মূল demo চালু রেখে আলাদা কাজের কপিতে Next.js, React, TypeScript strict, CSS Modules এবং test scripts তৈরি করো। runtime ও package manager সংস্করণ এবং lockfile রাখো।
+- [ ] development, staging, production-এর config আলাদা করো। উদাহরণ ফাইলে শুধু variable-এর নাম রাখো। Preview যেন বাস্তব ডেটাবেসে লিখতে না পারে তা পরীক্ষা করো।
+- [ ] পুরোনো ফন্ট ও লাইসেন্স, রং, দূরত্ব, হেডার, ট্যাববার ও responsive layout হুবহু মিলিয়ে নাও। প্রথমে কৃত্রিম বা বিদ্যমান read-only JSON ব্যবহার করো।
+- [ ] মূল লিংকে globe খুলবে। বর্তমান #/world-news, #/community, #/study সহ প্রকৃত hash route তালিকা তৈরি করো। পরীক্ষিত mapping দিয়ে পুরোনো লিংক, Back ও Reload সচল রাখো।
+
+**শর্ত** — build সফল ও দুই মাপের visual comparison অনুমোদিত। নতুন অংশ ব্যর্থ হলে সংরক্ষিত demo-তে ফেরা যায়।
+
+## ৩ · তথ্য স্থানান্তরের মহড়া
+
+| বর্তমান উৎস | গন্তব্য ও পরীক্ষা |
+|---|---|
+| countries.json, regions.json | স্থায়ী ID, parent ও ভাষা সংরক্ষণ। প্রতিটি স্তরে গণনা, duplicate ও orphan যাচাই |
+| maps.json | gzip খুলে key ও coordinate পরীক্ষা। PostGIS geometry যাচাই এবং পরিচিত সীমানার সঙ্গে দৃশ্য মিলিয়ে দেখা |
+| media.json | প্রতিটি key থেকে আসল URL মিলিয়ে দেখা। হারানো @media: reference ও ব্যর্থ URL আলাদা তালিকায় |
+| news.json, community.json | খবর, category, demo profile ও post-এর সম্পর্ক ঠিক রাখা। demo-কে আলাদা test seed হিসেবে চিহ্নিত করা |
+| library.json, courses.json | বই, কোর্স, lesson ও quiz-এর উৎস ID এবং সম্পর্ক মিলিয়ে দেখা |
+| IndexedDB ও localStorage | jomindarBook, wm.country, wm.news.follow, wm.community.v1, wm.read.v1 ও wm.courses.v1-এর ধরন ও মালিকানা যাচাই |
+
+- [ ] staging database-এ Drizzle migration ও PostGIS চালিয়ে প্রথমে dry run করো। উৎস key থেকে গন্তব্য ID-এর mapping রাখো। একই import দুবার চালিয়ে duplicate তৈরি হয় কি না দেখো।
+- [ ] প্রতিটি dataset-এর source count, imported count, skipped, rejected ও কারণ লিখো। ভাঙা সম্পর্ক বা অজানা ঘাটতি থাকলে সেই অংশ প্রকাশ বন্ধ রাখো।
+- [ ] পুরোনো ডিভাইসের তথ্য ব্যবহারকারীর সম্মতিতে সঠিক অ্যাকাউন্টে স্থানান্তর করো। ভিন্ন origin-এ সরাসরি browser storage পাওয়া যাবে ধরে নিও না। প্রয়োজন হলে পুরোনো origin থেকে export এবং যাচাইকৃত import দাও। দ্বন্দ্বে আগের নোট overwrite কোরো না।
+
+**ফেরার পথ** — ব্যর্থ transaction rollback করো। আলাদা test database পুনর্গঠন করে আবার চলো। মূল JSON ও স্থানীয় ডেটা অক্ষত থাকবে।
+
+## ৪ · পরিচয় ও ফিচার স্থানান্তর
+
+প্রথমে পরিচয় ও অনুমতি যাচাই করো। এরপর একবারে একটি মডিউল বদলাও। পরীক্ষায় উত্তীর্ণ হওয়ার আগে পুরোনো পথ সরাবে না।
+
+| যাচাই | গ্রহণযোগ্য ফল |
+|---|---|
+| পরিচয় | নিবন্ধন, verification, login, reset ও logout কাজ করে। দ্বিতীয় account অন্যের নোট পড়তে বা বদলাতে পারে না |
+| Home ও Explorer | মাঝের লোগোতে Home, globe ঘোরানো, এশিয়া → বাংলাদেশ → অঞ্চল, মানচিত্র ও দেশ বদল কাজ করে |
+| হেডার ও ভাষা | BD, menu, Notebook, country picker, account দৃশ্যমান। বাটন ইংরেজি, স্থানের নাম ডিফল্ট বাংলা ও ‘আমার অবস্থান’ বাংলায় |
+| World News | Positive/Negative, Country/Topic, ছবি থেকে বিস্তারিত, Quick Updates, Short Info, Morning/Evening Brief ও Highlights ঠিক থাকে |
+| Community | profile, cover, bio, interests, post, reaction ও comment। অনুমতি ছাড়া অন্যের লেখা বদলানো যায় না |
+| Library | ই-বুক খুলে পড়া ও সর্বশেষ অবস্থানে ফেরা যায় |
+| Courses | enrollment, lesson, quiz ও progress reload-এর পরও সঠিক |
+| Notebook | তৈরি, সম্পাদনা, সংরক্ষণ ও পুনরায় খোলা। account বদলালে আগের নোট দেখা যায় না |
+
+- [ ] প্রতিটি মডিউলের unit, integration ও Playwright ফল লিখে রাখো। স্থির test data, নির্দিষ্ট viewport ও একই ফন্টে তুলনা করো। screenshot-এর জন্য ঘূর্ণন স্থির রাখলেও globe interaction আলাদা পরীক্ষা করো।
+- [ ] feature flag বন্ধ করে আগের পথ যাচাই করো। একই রেকর্ড দুই ব্যবস্থায় অসামঞ্জস্যপূর্ণভাবে লেখা বন্ধ রাখো।
+
+## ৫ · PWA, নিরাপত্তা ও পুনরুদ্ধার
+
+- [ ] manifest, icon, installation, service worker update, offline fallback ও পুরোনো cache পরিষ্কার পরীক্ষা করো। Offline লেখা সংরক্ষিত না হলে সফল বার্তা দেবে না।
+- [ ] সরাসরি API ও database policy পরীক্ষায় Guest, মালিক, দ্বিতীয় account, Moderator ও Admin যাচাই করো। 2FA, rate limit, upload validation ও গোপন তথ্য ফাঁসের পরীক্ষা করো।
+- [ ] কোড, schema, ডেটা, Auth configuration ও আসল media-এর স্বতন্ত্র backup নাও। গোপন মান নিরাপদ ভাণ্ডারে রাখো। খালি বিচ্ছিন্ন পরিবেশে restore করে login, sample note, media, map ও quiz যাচাই করো।
+- [ ] শেষ উপলব্ধ ডেটার সময় এবং সেবা ফেরাতে সময় লিখো। ২৪ ঘণ্টার তথ্যক্ষতি ও ৪–৮ ঘণ্টার পুনরুদ্ধার লক্ষ্য পূরণ না হলে ঘাটতি জানাও।
+
+## ৬ · নিয়ন্ত্রিত প্রকাশ ও হস্তান্তর
+
+- [ ] GitHub Actions-এ lint, typecheck, unit, integration, build, browser ও visual test চালাও। staging-এ mobile, desktop, accessibility ও performance ফল পর্যালোচনা করো। অনুমতি ছাড়া production-এ load test নয়।
+- [ ] বাস্তব ব্যবহারকারীর আগে privacy notice, feedback, account deletion, সহায়তার দায়িত্ব ও জরুরি বন্ধের পথ ঠিক করো। staging-এ কৃত্রিম তথ্য রাখো। অনুমোদিত production pilot-এ সীমিত প্রবেশ দাও।
+- [ ] প্রস্তাবিত দল ১০ → ৫০ → ২০০ জন। প্রতিটি ধাপে মূল কাজ সম্পন্নের হার, ব্যর্থতা ও মন্তব্য পর্যালোচনা করো। অনুমতিভঙ্গ, ডেটা হারানো বা login ব্যর্থতার গুরুতর সমস্যা থাকলে সম্প্রসারণ বন্ধ করো।
+- [ ] আগে schema-তে নতুন ক্ষেত্র যোগ করো, তথ্য পূরণ ও যাচাই করো, তারপর নতুন কোড চালাও। আগের সংস্করণ ফেরানোর সময় পার হওয়ার পরই পুরোনো ক্ষেত্র অপসারণ বিবেচনা করো।
+- [ ] জরুরি অবস্থায় ফিচার বন্ধ, ক্ষতিকর লেখা স্থগিত ও আগের সামঞ্জস্যপূর্ণ release ফেরাও। নতুন ডেটা থাকলে সরাসরি পুরোনো backup চাপিয়ে দিও না। আলাদা restore করে পার্থক্য মিলিয়ে অনুমোদনের পর ফিরিয়ে আনো।
+- [ ] হস্তান্তরে setup নির্দেশনা, environment variable তালিকা, schema, role matrix, test report, known issues, restore মহড়ার ফল, release history ও অ্যাক্সেসের দায়িত্ব দাও। নতুন ডেভেলপার পরিষ্কার কপি থেকে স্থানীয়ভাবে অ্যাপ চালিয়ে দেখাবেন।
+
+### প্রতিটি ধাপের রেকর্ড
+
+| ধাপ ও তারিখ | সংস্করণ | পরীক্ষার প্রমাণ | সমস্যা ও দায়িত্ব | ফেরার পথ | অনুমোদন |
+|---|---|---|---|---|---|
+| ০ · ২৭ ডিসেম্বর ২০২৬ | Assessment0-20261227-050139 | ২৯টি SHA-256 মিলেছে, ১৭টি screenshot | remote SHA ও পূর্ণ visual approval বাকি | source snapshot | অস্থায়ী স্থানীয় রেফারেন্স |
+| ১এ · ২৭ ডিসেম্বর ২০২৬ | স্থানীয়, commit হয়নি | [ফল ও পরিকল্পনা](docs/PHASE_1A.md), tests/phase1a.cjs PASS | BUG-04/05 পরিকল্পনা, বাস্তবায়ন বাকি | Phase 0 source | স্থানীয় সংশোধন অনুমোদিত, release নয় |
+| ১বি · ২৭ ডিসেম্বর ২০২৬ | স্থানীয় v2 storage, wm-catalog-v1 | [রিপোর্ট](docs/PHASE_1B.md), 1A ও 1B PASS | বাস্তব import, remote ও visual অনুমোদন বাকি | Phase1A-Source-20261227-070537 | স্থানীয় কাজ অনুমোদিত, release নয় |
+
+- [x] BUG-01 নির্বাচিত পশ্চিমবঙ্গ জেলার পেজ, পুরোনো #/west ও Reload পরীক্ষা।
+- [x] BUG-02 বিকৃত URL থেকে Home-এ ফেরা ও সঠিক encoded ID পরীক্ষা।
+- [x] BUG-04 ও BUG-05 বাস্তবায়নের পরিকল্পনা এবং legacy Firebase নথির পর্যালোচনা। ব্যবহারকারীর ডেটা পরিবর্তন হয়নি।
+- [ ] নির্দিষ্ট GitHub উৎস ও Vercel live SHA মিলিয়ে দেখা। পূর্ণ গ্রহণযোগ্যতা অনুমোদন বাকি।
+
+### ১বি · পরিচয় ও ডেটা পৃথকীকরণ
+
+- [x] ৩১ ফাইলের Phase 1A snapshot ও SHA-256 এবং পরিবর্তনের আগের পরীক্ষার ফল যাচাই।
+- [x] Guest, device, demo ও ভবিষ্যৎ auth scope। দুই demo account ও একাধিক tab দিয়ে পরীক্ষা।
+- [x] স্থায়ী ID mapping, পুরোনো লিংক ও progress রূপান্তর, reorder, insertion ও deleted book পরীক্ষা।
+- [x] synthetic dry run, duplicate, অজানা মালিক, invalid reference, partial resume ও rollback পরীক্ষা।
+- [x] দুই মাপে ছবি ও font লোডের পর screenshot তুলনা। পর্যবেক্ষণ docs/PHASE_1B.md-এ।
+- [ ] বাস্তব ডেটা import ও server ownership যাচাই আলাদা অনুমোদনসাপেক্ষ। ধাপ ২ শুরু হয়নি।
