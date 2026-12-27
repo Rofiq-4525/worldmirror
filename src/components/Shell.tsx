@@ -1,3 +1,4 @@
+import {createNews} from '../features/news/mount'
 import {createExplorer} from '../features/explorer/mount'
 import {useEffect, useLayoutEffect, useRef, useState} from 'react'
 import type {PreparedApp} from '../bridge/bootstrap'
@@ -81,7 +82,7 @@ export function Shell({app, fail}: {app: PreparedApp, fail(error: unknown): void
   useEffect(() => {
     if (started.current) return
     started.current = true
-    app.start({explorer: createExplorer(), connect, setRoute, setDrawer,
+    app.start({news: createNews(), explorer: createExplorer(), connect, setRoute, setDrawer,
       setCountry: (code, name) => updateCountry({code, name})
     }).catch(fail)
   }, [app, fail])

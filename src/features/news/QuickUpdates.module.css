@@ -1,0 +1,27 @@
+.wmQuick{margin:10px 0 0;background:#f5f7f9;border:1px solid #dce3e9;border-radius:11px;color:#183b61;overflow:hidden}
+.wmQuick summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:0 14px;min-height:41px;list-style:none;font:600 14px Arial}
+.wmQuick summary::-webkit-details-marker{display:none}
+.wmQuick summary:after{content:"";width:7px;height:7px;border:solid #566b81;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+.wmQuick[open] summary:after{transform:translateY(2px) rotate(225deg)}
+.wmEditions{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 9px 10px}
+.wmEditions button{font:500 12px/1.3 Arial;color:#42566a;background:white;min-height:36px;border:1px solid #dee5ea;border-radius:8px;padding:5px 2px}
+.wmEditions button[aria-pressed=true]{color:white;background:#214970;border-color:#214970;font-weight:600}
+.wmLines{background:white;padding:0 13px;counter-reset:brief}
+.wmBriefLine,.wmLines p{display:flex;align-items:baseline;gap:10px;text-align:left;width:100%;padding:11px 0;font:400 15px/1.5 Hind,sans-serif;color:#21384f}
+.wmBriefLine+.wmBriefLine{border-top:1px solid #e6ebef}
+.wmBriefLine:before{counter-increment:brief;content:counter(brief,decimal-leading-zero);font:600 11px Arial;color:#647e98}
+.wmBriefLine:hover{color:#195894}
+.wmEditions{grid-template-columns:1fr 1fr 1.5fr;gap:5px}
+.wmPeriod{display:flex;gap:18px;padding:0 13px;background:white;border-bottom:1px solid #e8edf1}
+.wmPeriod button{font:500 12px Arial;color:#657586;padding:11px 1px 8px;border-bottom:2px solid transparent}
+.wmPeriod button[aria-pressed=true]{font-weight:600;border-color:#214970;color:#214970}
+.wmMarket{background:white;padding:14px 4px 9px}
+.wmRates{display:grid;grid-template-columns:1fr 1.14fr 1fr;text-align:center}
+.wmRates div{display:grid;gap:4px;color:#1e3852;font:13px Arial,Hind,sans-serif}
+.wmRates div+div{border-left:1px solid #e1e7ed}
+.wmRates small{font:11px/16px Arial,Hind,sans-serif;color:#607185}
+.wmRates b{font:600 clamp(14px,4vw,17px)/1.45 Arial,Hind,sans-serif;font-variant-numeric:tabular-nums}
+.wmRates em{font:600 11px Arial}
+.wmRates .gain{color:#117055}.wmRates .loss{color:#ac4242}
+.wmMarket p{font:11px Arial;color:#647387;text-align:center;margin:13px 0 0}
+@media(max-width:365px){.wmEditions button{font-size:11px}.wmEditions{padding-inline:5px;gap:3px}}

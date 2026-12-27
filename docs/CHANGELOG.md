@@ -51,3 +51,7 @@ Next.js App Router ও TypeScript-এ startup স্থানান্তর। 
 ## Phase 2C · ২০২৬-১২-২৭
 
 Home, Atlas, এলাকার পেজ, স্থান বাছাই ও গ্লোবের নিয়ন্ত্রণ React-এ স্থানান্তর। ক্যানভাস রেন্ডারার আলাদা মডিউলে রাখা হয়েছে। tests/phase2c.cjs-এ কৃত্রিম অবস্থান, গ্লোব ঘোরানো, মানচিত্র, সরাসরি লিংক, Back ও Reload পরীক্ষা যোগ করা হয়েছে। PROJECT_ARCHITECTURE.md এবং MIGRATION_PLAN.md এখন docs/ ফোল্ডারে।
+
+## Phase 2D · ২০২৬-১২-২৭
+
+World News-এর ফিড, খবরের বিস্তারিত, দেশ ও বিষয় নির্বাচন, Follow এবং Quick Updates এখন src/features/news-এ। tests/phase2d.cjs-এ ফিল্টার, Back, স্থায়ী লিংক ও রিলোড পরীক্ষা যুক্ত হয়েছে।

@@ -360,175 +360,22 @@ document.addEventListener("keydown", (e) => {
 
 
 
-const wnQuickStates=new Map()
-let wnCountry='',wnTag='',wnTone=0,wnTopic=0,wnFollows=new Set(),wnOrigin=null
-
 function worldNews(id){
- const {wmStories}=wmData.news
- const article=wmStories[id], root=document.createElement('main')
- root.className='wNews';appRoot.replaceChildren(root)
- const photo=i=>'<span class="wnImage" aria-hidden="true" style="--x:'+i%3*50+'%;--y:'+Math.floor(i/3)*50+'%"></span>'
  document.title='World News — WorldMirror'
- if(article&&/^\d$/.test(id)){
-  const [code,title,p,q]=article
-  root.innerHTML='<div class="wnTools"><button id="wnBack">← World News</button><button id="wnFollow"></button></div><article class="wnArticle" lang="bn"><div class="wnDemo">নমুনা সংবাদ · কাল্পনিক ঘটনা ও ছবি</div><h1>'+title+'</h1>'+photo(id)+'<p>'+p+'</p><p>'+q+'</p></article>'
-  const follow=$('#wnFollow'),sync=()=>{follow.textContent=(wnFollows.has(code)?'Following ':'Follow ')+atlas.get(code).en;follow.setAttribute('aria-pressed',wnFollows.has(code))}
-  sync();follow.onclick=()=>{if(wnFollows.has(code))wnFollows.delete(code);else wnFollows.add(code);sync();try{vault.write('news',[...wnFollows])}catch{}}
-  $('#wnBack').onclick=()=>wnOrigin===entry.key?history.back():navigate('#/world-news')
-  return
- }
- const tabs=(names,sel)=>names.map((n,i)=>'<button aria-pressed="'+(i===sel)+'">'+n+'</button>').join('')
- root.innerHTML='<div class="wnNav"><nav class="wnTone" aria-label="News type">'+tabs(['Positive News','Negative News'],wnTone)+'</nav><nav class="wnTopics" aria-label="News feed">'+tabs(['For You','Latest','Country','Topic','Following'],wnTopic)+'</nav><div class="wnChips"></div></div><details class="wmQuick"><summary>Quick Updates</summary><div class="wmQuickBody"></div></details><div class="wnDemo">Demo · Sample stories and images</div><section id="wnList" lang="bn"></section><dialog class="wnSheet" aria-labelledby="wnHeading"><div class="wnInner"><header><h2 id="wnHeading"></h2><button aria-label="Close" class="wnClose">×</button></header><input type="search" placeholder="Search country or code" aria-label="Search news countries" autocomplete="off"><div class="wnOptions"></div></div></dialog>'
- const list=$('#wnList'),chips=$('.wnChips'),sheet=$('.wnSheet'),options=$('.wnOptions'),query=sheet.querySelector('input'),nav=$('.wnTopics')
- const topics=['Politics','Economy','Geopolitics','Diplomacy','Science','Technology','Education','Research','Environment','Health','Business','Innovation','Religion','Society','War & Conflict','Human Rights','Sports','Culture']
- const tags=[[8,7],[6,5,11],[1,10],[4,7,8],[10,1],[13,8],[13,9,8],[1,8],[8,9]]
- const follows=i=>wnFollows.has(wmStories[i][0])||tags[i].some(t=>wnFollows.has(topics[t]))
- const score=i=>Number(follows(i))*3+Number(wmStories[i][0]===selectedCountry)
- const label=k=>atlas.get(k)?.label||k
- const quick=$('.wmQuick'),quickBody=$('.wmQuickBody')
- const editions=['Short Info','Daily Brief','Today’s Highlights']
- const morning=[
- 'উপকূলের চরে কেওড়া আর বাইন লাগাচ্ছেন স্থানীয়রা।',
- 'স্কুলের ছাদে সৌর প্যানেল বসিয়ে কম্পিউটার ল্যাবে বিদ্যুৎ দেওয়া হচ্ছে।',
- 'স্কুল শুরুর আগেই শহরে পৌঁছাবে আল্পসের প্রথম ট্রেন।',
- 'প্রবালপ্রাচীরের অগভীর পানিতে সবুজ কচ্ছপের দেখা পেয়েছেন ডুবুরিরা।',
- 'মোহনায় বাতাস বাড়ায় মাছ ধরার নৌকা ঘাটে ফিরছে।',
- 'রাতের ভাঙনের পর সকালেই ঘরের টিন খুলতে শুরু করেছে কয়েকটি পরিবার।',
- 'পানিতে গ্রামের রাস্তা ডুবে যাওয়ায় নৌকায় চলাচল করছেন বাসিন্দারা।',
- 'স্পেনের জলাধারে পানি কমে পুরোনো ঘাট শুকিয়ে গেছে।',
- 'কানাডার বনাঞ্চলে আগুন ছড়িয়ে পড়েছে।']
- const evening=[
- 'বর্ষার পর টিকে থাকা চারার হিসাব রাখবেন গ্রামের তরুণেরা।',
- 'ক্লাস শেষে বাড়তি সৌরবিদ্যুৎ জমা রাখা হচ্ছে ব্যাটারিতে।',
- 'শহর থেকে ফেরার জন্য বিকেলে বাড়তি ট্রেন রেখেছে রেল কর্তৃপক্ষ।',
- 'একই কচ্ছপ দুবার গোনা এড়াতে ছবিতে মাথার আঁশ মিলিয়ে দেখা হচ্ছে।',
- 'জেলেদের কয়েকটি জাল এখনও নদীতে। আবহাওয়া ভালো হলে তাঁরা জাল তুলবেন।',
- 'ভাঙনে রাস্তার অংশ হারিয়ে বাজারে যেতে হচ্ছে ঘুরপথে।',
- 'বাজার থেকে খাবার আনতে কয়েকটি পরিবার একসঙ্গে নৌকা ভাড়া করেছে।',
- 'কোন জমিতে আগে সেচ দেওয়া হবে তা নিয়ে বৈঠক করেছেন কৃষকেরা।',
- 'দাবানলের ধোঁয়ায় দৃশ্যমানতা কমায় পাহাড়ি সড়ক বন্ধ হয়েছে।']
- const quickState=wnQuickStates.get(entry.key)||{open:false,edition:0}
- wnQuickStates.set(entry.key,quickState)
- if(wnQuickStates.size>100)wnQuickStates.delete(wnQuickStates.keys().next().value)
- quick.open=quickState.open
- quick.ontoggle=()=>{quickState.open=quick.open}
- function brief(ids){
-  const mode=quickState.edition
-  const sub=quickState.period||0
-  const buttons=(items,key,current)=>items.map((item,i)=>'<button data-'+key+'="'+i+'" aria-pressed="'+(current===i)+'">'+item+'</button>').join('')
-  const header='<div class="wmEditions">'+buttons(editions,'edition',mode)+'</div>'
-  let content
-  if(mode===0){
-   const quotes=[['Dollar','USD / BDT','৳122.50','+0.20%'],['Gold','22K / ভরি','৳1,65,000','−0.35%'],['Brent Oil','USD / barrel','$72.40','+0.61%']]
-   content='<div class="wmMarket"><div class="wmRates">'+quotes.map(([name,unit,price,delta])=>'<div><strong>'+name+'</strong><small>'+unit+'</small><b>'+price+'</b><em class="'+(delta.startsWith('+')?'gain':'loss')+'">'+delta+'</em></div>').join('')+'</div><p>Sample prices · Not live</p></div>'
-  }else{
-   const period=mode===1?'<div class="wmPeriod" role="group" aria-label="Daily Brief edition">'+buttons(['Morning Brief','Evening Brief'],'period',sub)+'</div>':''
-   const lines=ids.slice(0,mode===2?5:3).map(i=>{
-    const copy=mode===2?wmStories[i][1]:(sub?evening:morning)[i]
-    return '<button data-story="'+i+'" class="wmBriefLine">'+E(copy)+'</button>'
-   }).join('')
-   content=period+'<div class="wmLines" lang="bn" aria-live="polite">'+(lines||'<p>এই নির্বাচনে কোনো নমুনা সংবাদ নেই।</p>')+'</div>'
-  }
-  quickBody.innerHTML=header+content
-  quickBody.onclick=e=>{
-   const b=e.target.closest('button');if(!b)return
-   if(b.hasAttribute('data-story')){
-    quickState.open=true;navigate('#/world-news/'+b.dataset.story);wnOrigin=entry.key
-    return
-   }
-   const key=b.hasAttribute('data-period')?'period':'edition'
-   quickState[key]=Number(b.dataset[key]);brief(ids)
-   quickBody.querySelector('[data-'+key+'][aria-pressed=true]').focus({preventScroll:true})
-  }
- }
- function feed(reset=false){
-  const order=(wnTopic===1?[3,1,0,2,8,6,4,7,5]:[0,2,1,3,5,8,4,7,6]).filter(n=>wmStories[n])
-  if(!wnTopic)order.sort((a,b)=>score(b)-score(a))
-  const ids=order.filter(i=>Number(i>=4)===wnTone&&(wnTopic!==4||follows(i))&&(!wnCountry||wmStories[i][0]===wnCountry)&&(!wnTag||tags[i].includes(topics.indexOf(wnTag))))
-  brief(ids)
-  chips.innerHTML=[wnCountry,wnTag].map((v,i)=>v?'<button data-clear="'+i+'" aria-label="Remove '+E(label(v))+'">'+E(label(v))+' <span>×</span></button>':'').join('')
-  Array.from(nav.children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===wnTopic||i===2&&!!wnCountry||i===3&&!!wnTag)))
-  const filtered=wnCountry||wnTag
-  list.innerHTML=ids.map(i=>'<button class="wnCard" data-story="'+i+'"><strong>'+wmStories[i][1]+'</strong>'+photo(i)+'</button>').join('')||'<div class="wnEmpty" lang="en">'+(wnTopic===4&&!wnFollows.size?'Follow a country or topic to see its stories here.':'No sample stories match this selection.')+'<br><button>'+(filtered?'Clear filters':'Explore stories')+'</button></div>'
-  if(reset)window.scrollTo(0,0)
- }
- function followButton(k){
-  const on=wnFollows.has(k)
-  return '<button class="wnPlus" aria-pressed="'+on+'" aria-label="'+(on?'Unfollow ':'Follow ')+E(label(k))+'" data-follow="'+E(k)+'">'+(on?'Following':'Follow')+'</button>'
- }
- let countryMode=true
- function row(k){
-  const checked=k===(countryMode?wnCountry:wnTag)
-  const img=countryMode&&countryFlags[k]?'<img alt="" src="'+countryFlags[k]+'">':''
-  return '<div class="wnOption"><button class="wnPick" aria-pressed="'+checked+'" data-value="'+E(k)+'">'+img+'<span>'+E(label(k))+'</span></button>'+followButton(k)+'</div>'
- }
- function choices(){
-  const q=norm(query.value)
-  options.classList.toggle('wnGrid',!countryMode)
-  if(!countryMode){options.innerHTML=topics.map(row).join('');return}
-  const matches=k=>!q||[k,atlas.get(k).native,atlas.get(k).en,label(k)].some(t=>norm(t).includes(q))
-  let html=matches(selectedCountry)?row(selectedCountry):''
-  for(const c of atlas.get('world').kids){
-   const keys=myCountries(c).filter(k=>k!==selectedCountry&&matches(k)).sort((a,b)=>label(a).localeCompare(label(b),placeLang))
-   if(keys.length)html+='<h3>'+E(label(c))+'</h3>'+keys.map(row).join('')
-  }
-  options.innerHTML=html||'<p class="wnEmpty">No countries found</p>'
- }
- function openSheet(isCountry){
-  countryMode=isCountry
-  $('#wnHeading').textContent=isCountry?'News by Country':'News by Topic'
-  query.hidden=!isCountry;query.value=''
-  choices();showDialog(sheet);options.scrollTop=0
- }
- query.oninput=()=>{choices();options.scrollTop=0}
- sheet.onclick=e=>{if(e.target===sheet||e.target.closest('.wnClose'))closeLayer()}
- options.onclick=e=>{
-  const b=e.target.closest('button');if(!b)return
-  const k=b.dataset.follow
-  if(k){
-   if(wnFollows.has(k))wnFollows.delete(k);else wnFollows.add(k)
-   try{vault.write('news',[...wnFollows])}catch{}
-   b.outerHTML=followButton(k);feed();return
-  }
-  const v=b.dataset.value
-  if(countryMode)wnCountry=wnCountry===v?'':v
-  else wnTag=wnTag===v?'':v
-  closeLayer();feed(true)
- }
- chips.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.clear==='0')wnCountry='';else wnTag='';feed(true)}
- Array.from($('.wnTone').children).forEach((b,i)=>b.onclick=()=>{
-  wnTone=i;for(const el of b.parentNode.children)el.setAttribute('aria-pressed',el===b);feed(true)
+ const countries=key=>({key,label:atlas.get(key).label||key,en:atlas.get(key).en,
+  native:atlas.get(key).native,flag:countryFlags[key]})
+ shell.news.show(appRoot,{
+  stories:wmData.news.wmStories,index:id===undefined?undefined:Number(id),
+  entryKey:entry.key,selected: selectedCountry,language:placeLang,normalize:norm,
+  groups:atlas.get('world').kids.map(key=>({
+   name:atlas.get(key).label,countries:myCountries(key).map(countries)
+  })),
+  showDialog,close:()=>closeLayer(),
+  open(i){navigate('#/world-news/'+i);return entry.key},
+  back(fromFeed){if(fromFeed)history.back();else navigate('#/world-news')},
+  save(values){try{vault.write('news',values)}catch{}}
  })
- Array.from(nav.children).forEach((b,i)=>{
-  if(i===2||i===3)b.setAttribute('aria-haspopup','dialog')
-  b.onclick=()=>{if(i===2||i===3)return openSheet(i===2);wnTopic=i;feed(true)}
- })
- list.onclick=e=>{
-  const b=e.target.closest('button');if(!b)return
-  if(!b.dataset.story){if(wnCountry||wnTag){wnCountry=wnTag=''}else wnTopic=0;feed(true);return}
-  navigate('#/world-news/'+b.dataset.story);wnOrigin=entry.key
- }
- feed()
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 let cm
 
@@ -814,6 +661,7 @@ function unavailable(route){
   page('Content unavailable','<button class="light" data-nav="'+route+'">Back</button>')
 }
 async function drawRoute() {
+  shell.news.clear()
   shell.explorer.clear()
   const {route,id:alias}=parseHash()
   document.getElementById("modalRoot").innerHTML = "";
@@ -1362,15 +1210,15 @@ const uid=()=>me?.uid||'guest', cloud=()=>backend==='firebase', doc=(...p)=>fb.d
 async function loadUser(){
  vault.use(me?(cloud()?'auth':'demo'):'guest',me?.uid)
  applyCountry(vault.country())
- wnFollows=new Set(vault.read('news',[]))
+ shell.news.reset(vault.read('news',[]))
  cm=vault.read('community',{authors:[0,1],topics:[],likes:[],saved:[],comments:{},own:[]})
  wmReading=vault.read('reading',{saved:[],pages:{},last:[]})
  csData=vault.read('courses',{})
  csRun=null
- cmType=cmTab=wmShelfType=wmShelfTab=wnTone=wnTopic=csMode=0
- wnTag=wnCountry=csQ=wmShelfQ=wmShelfFilter=''
+ cmType=cmTab=wmShelfType=wmShelfTab=csMode=0
+ csQ=wmShelfQ=wmShelfFilter=''
  cmFilter=-1
- wnQuickStates.clear();cmProfileTabs.clear();cmViews.clear();wmReaderEntries.clear();csVisits.clear()
+ cmProfileTabs.clear();cmViews.clear();wmReaderEntries.clear();csVisits.clear()
  let savedPlaces
  if(cloud()&&me){
  admin=(await me.getIdTokenResult()).claims.admin===true
