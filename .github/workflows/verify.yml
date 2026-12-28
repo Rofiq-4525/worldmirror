@@ -39,6 +39,7 @@ jobs:
           node --test tests/*.test.mjs
           node tests/staging-browser.cjs
           node tests/activity-browser.cjs
+          node tests/pwa.cjs
       - name: Full regression suite on request
         if: github.event_name == 'workflow_dispatch'
         run: npm test

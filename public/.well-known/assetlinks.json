@@ -1,0 +1,5 @@
+[{
+  "relation":["delegate_permission/common.handle_all_urls"],
+  "target":{"namespace":"android_app","package_name":"com.softorik.worldmirror.pilot",
+    "sha256_cert_fingerprints":["B4:CE:BB:75:39:C9:3E:29:2D:C8:D1:15:18:FF:EC:AE:07:7E:C5:2E:98:63:BB:50:44:81:C3:42:17:17:08:88"]}
+}]

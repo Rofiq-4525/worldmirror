@@ -1,0 +1,5 @@
+-keep class com.softorik.worldmirror.pilot.Launcher { *; }
+-dontwarn androidx.annotation.**
+-dontwarn kotlin.**
+-dontwarn org.jetbrains.annotations.**
+-dontwarn com.google.common.util.concurrent.**

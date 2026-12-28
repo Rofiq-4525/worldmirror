@@ -1,0 +1,17 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.softorik.worldmirror.pilot" android:versionName="1.0.0-pilot" android:versionCode="1">
+  <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="35"/>
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <queries>
+    <intent><action android:name="android.support.customtabs.action.CustomTabsService"/></intent>
+    <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent>
+  </queries>
+  <application android:label="WorldMirror" android:theme="@style/Pilot" android:icon="@drawable/logo" android:allowBackup="false" android:usesCleartextTraffic="false">
+    <meta-data android:name="asset_statements" android:resource="@string/asset_statements"/>
+    <activity android:name=".Launcher" android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN"/>
+        <category android:name="android.intent.category.LAUNCHER"/>
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

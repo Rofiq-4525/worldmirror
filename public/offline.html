@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WorldMirror · Offline</title>
+<style>
+body{font:16px/1.55 system-ui,sans-serif;margin:auto;padding:22px;max-width:640px;background:#f6f8fb;color:#163657}
+header,article{display:flex;align-items:center;gap:12px}strong{font-size:21px;color:#073370}
+button,input{font:inherit;padding:10px 14px;border:1px solid #c7d4e2;background:white;color:inherit;border-radius:12px}
+button{margin-left:auto;cursor:pointer}input{box-sizing:border-box;width:100%}
+article{border-bottom:1px solid #dbe3ed;padding:14px 0;justify-content:space-between}
+small{display:block;color:#4e667f}article div:last-child{text-align:right}
+</style></head><body>
+<header><img src="/pwa/icon-192.png" alt="" width="40" height="40"><strong>WorldMirror</strong><button onclick="location.reload()">Retry</button></header>
+<p>আপনি অফলাইনে আছেন। দেশের তথ্য এখানে দেখতে পারবেন। অ্যাকাউন্ট ও খবরের জন্য ইন্টারনেটে যুক্ত হয়ে আবার চেষ্টা করুন।</p>
+<input type="search" placeholder="দেশ বা রাজধানী খুঁজুন" aria-label="দেশ বা রাজধানী খুঁজুন">
+<main></main>
+<script>
+const input=document.querySelector('input'),list=document.querySelector('main')
+function element(tag,text){
+ const node=document.createElement(tag)
+ node.textContent=text
+ return node
+}
+fetch('/pwa/countries.json').then(r=>r.json()).then(rows=>{
+ function show(){
+  const q=input.value.trim().toLowerCase()
+  list.replaceChildren()
+  for(const row of rows){
+   if(!row.join(' ').toLowerCase().includes(q))continue
+   const [id,bn,en,capital,currency,phone]=row
+   const item=document.createElement('article')
+   const name=element('div',bn),info=element('div',capital)
+   name.append(element('small',en+' · '+id))
+   info.append(element('small',currency+' · '+phone))
+   item.append(name,info)
+   list.append(item)
+  }
+  if(!list.childElementCount)list.textContent='কোনো দেশ পাওয়া যায়নি।'
+ }
+ input.oninput=show
+ show()
+}).catch(()=>{list.textContent='তথ্য লোড করা যায়নি। অনলাইনে ফিরে আবার চেষ্টা করুন।'})
+</script></body></html>

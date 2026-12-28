@@ -13,6 +13,9 @@ export default function Home() {
     setFailed(true)
   }, [])
   useEffect(() => {
+    if(process.env.NODE_ENV==="production" && "serviceWorker" in navigator){
+      void navigator.serviceWorker.register("/sw.js",{updateViaCache:"none"}).catch(()=>{})
+    }
     const controller = new AbortController()
     const timer = setTimeout(() => {
       prepareWorldMirror(controller.signal).then(result => {

@@ -45,3 +45,5 @@ public/data/
 *.tsbuildinfo
 next-env.d.ts
 supabase/.temp/
+public/pwa/
+*.apk

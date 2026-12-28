@@ -10,7 +10,7 @@
     "pretest": "node scripts/test-shell.mjs",
     "typecheck": "next typegen && tsc --noEmit",
     "transfer": "node scripts/transfer.mjs",
-    "test": "node --test tests/foundation.test.mjs tests/hardening.test.mjs tests/staging.test.mjs && node tests/phase1a.cjs && node tests/phase1b.cjs && node tests/phase2b.cjs && node tests/phase2c.cjs && node tests/phase2d.cjs && node tests/phase2e.cjs && node tests/phase2f.cjs && node tests/phase2g.cjs && node tests/phase2h.cjs && node tests/phase2i.cjs && node tests/batch1.cjs && node tests/notebook-tabs.cjs && node tests/staging-browser.cjs && node tests/activity-browser.cjs"
+    "test": "node --test tests/foundation.test.mjs tests/hardening.test.mjs tests/staging.test.mjs && node tests/phase1a.cjs && node tests/phase1b.cjs && node tests/phase2b.cjs && node tests/phase2c.cjs && node tests/phase2d.cjs && node tests/phase2e.cjs && node tests/phase2f.cjs && node tests/phase2g.cjs && node tests/phase2h.cjs && node tests/phase2i.cjs && node tests/batch1.cjs && node tests/notebook-tabs.cjs && node tests/staging-browser.cjs && node tests/activity-browser.cjs && node tests/pwa.cjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
@@ -19,6 +19,7 @@
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "sharp": "0.35.6",
     "zod": "4.6.7"
   },
   "devDependencies": {

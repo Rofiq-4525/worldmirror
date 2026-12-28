@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 1200 1200" role="img" aria-label="WorldMirror"><title>WorldMirror</title><defs><linearGradient id="reflection" x2="0" y2="1"><stop stop-color="#497dd1"/><stop offset="1" stop-color="#93baff"/></linearGradient></defs>
+<g id="Globe" fill="none" stroke="#547ba1"><circle cx="600" cy="600" r="564" stroke-width="22"/>
+<g stroke-width="15" stroke="#789ec0"><ellipse cx="600" cy="600" rx="372" ry="564"/><path d="M36 600H1164M210 194 Q600 327 990 194M189 986 Q600 862 1011 986"/></g></g>
+<path id="World" fill="#073370" d="M103 339 C374 242 394 574 458 555 C500 542 547 422 600 354 C653 422 700 542 742 555 C806 574 826 242 1097 339 C900 349 922 659 773 659 C689 659 649 561 600 525 C551 561 511 659 427 659 C278 659 300 349 103 339Z"/>
+<path id="Mirror" fill="url(#reflection)" d="M143 879 C292 872 296 666 433 666 C514 666 567 780 600 781 C633 780 686 666 767 666 C904 666 908 872 1057 879 C876 926 845 754 768 754 C718 754 655 835 600 904 C545 835 482 754 432 754 C355 754 324 926 143 879Z"/></svg>

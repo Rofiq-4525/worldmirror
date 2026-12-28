@@ -1,3 +1,4 @@
+import "./pwa.mjs"
 import {catalog} from './catalog.mjs'
 import {environment} from "./environment.mjs"
 
