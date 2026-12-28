@@ -241,6 +241,7 @@ function parseHash() {
   const parts = hash.split("/").filter(Boolean);
   if(['book','account','reset','expired','write','district','atlas','quiz','study','world-news','community','library'].includes(parts[0]))return {route:parts[0],id:parts[1]};
   if (parts.length === 0) return { route: "home" };
+  if (parts[0] === "super-admin") return {route:"super-admin"};
   if (parts[0] === "admin") return { route: "admin" };
   if (parts[0] === "search") return { route: "search" };
   if (parts[0] === "west") return {route:"atlas", id:"inwb"};
@@ -580,6 +581,16 @@ async function drawRoute() {
   if(route==='account')return account()
   if(route==='district')return district()
   if(route==='write')return write(id)
+  if(wmData.pilot&&(route==='admin'||route==='super-admin')){
+    const owner=route==='super-admin'
+    if(owner&&!me)return account(false)
+    document.title=(owner?'Super Admin':'Admin')+' — WorldMirror'
+    const country=Object.entries(wmData.countries.countryFacts).map(([id,[capital,area,population,language,,phone]])=>({
+      id,name:atlas.get(id)?.label||id,defaults:{capital,area:String(area),population:String(population),language,phone}
+    }))
+    const region=all().map(r=>({id:r.id,name:regionName(r)+' · '+r.level,defaults:{body:r.blog||''}}))
+    return shell.account.staff(appRoot,{country,region},owner?uid():undefined)
+  }
   if(route==='admin'&&(remote||cloud())&&!admin)return page('Admin panel',{message:'Admin access required.',path:'account',label:'Account'})
   if (route === "home") return renderHome();
   if (route === "invalid-region") return page('Invalid region link',{path:'',label:'Home'})

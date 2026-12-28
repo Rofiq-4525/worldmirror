@@ -1,3 +1,4 @@
+import {Admin,SuperAdmin,type Places} from '../editorial/Team'
 import styles from './Account.module.css'
 import {flushSync} from 'react-dom'
 import {createRoot,type Root} from 'react-dom/client'
@@ -11,6 +12,9 @@ export function createAccount() {
     flushSync(()=>page.render(view))
   }
   return {
+    staff(host:HTMLElement,places:Places,owner?:string){
+      show(host,<main className="wrap">{owner?<SuperAdmin expected={owner} places={places}/>:<Admin places={places}/>}</main>)
+    },
     invite(google:NonNullable<AccessProps['google']>){
       if(document.getElementById('joinMirror'))return
       const dialog=document.createElement('dialog')

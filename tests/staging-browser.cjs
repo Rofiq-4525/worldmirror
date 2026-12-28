@@ -126,6 +126,33 @@ require('./browser.cjs')('Staging',async({open,go,ev,click,until,fixtures,send})
   await until('document.querySelector("[data-account]").textContent.includes("Withdraw")')
   await click(desk+' section button:nth-child(2)')
   await until('document.querySelector("[data-account]").textContent.includes("Approve & publish")')
+  await ev(`(()=>{
+    const original=window.fetch
+    const staff={login:'fixture',name:'Test editor',kind:'person',active:true,publish:false,sections:['region'],revision:1}
+    let signed=false
+    window.fetch=async(url,init)=>{
+      if(url!=='/api/team')return original(url,init)
+      const {op,command}=JSON.parse(init.body)
+      if(op==='team')return Response.json({members:[staff]})
+      if(op==='login'){signed=true;return Response.json({})}
+      if(!signed)return Response.json({},{status:401})
+      if(command.action==='session')return Response.json(staff)
+      if(command.action==='logout'){signed=false;return Response.json({})}
+      return Response.json({total:0,items:[]})
+    }
+  })()`)
+  await click('[data-nav="super-admin"]')
+  await until('document.querySelector("#app").textContent.includes("Test editor")')
+  assert(await ev('location.hash==="#/super-admin"'))
+  await go('admin')
+  await until('document.querySelector("[name=login]")?.form.querySelector("button")?.disabled===false')
+  await ev(`(()=>{const el=document.querySelector("[name=login]");el.value='fixture';el.form.elements.password.value=crypto.randomUUID();el.form.requestSubmit()})()`)
+  await until('document.querySelector("#app").textContent.includes("Draft only")')
+  await click('#app details summary')
+  await until('document.querySelector("#app").textContent.includes("No drafts yet.")')
+  await click('#app details button')
+  await until('!!document.querySelector("[name=place]")')
+  assert.equal(await ev('document.querySelector("#app details form select").options.length'),1)
   for(const name of ['news','library','courses'])fixtures.set('data/'+name+'.json',fs.readFileSync('data/live/'+name+'.json'))
   const community=JSON.parse(fs.readFileSync('data/community.json'))
   community.cmSeed=[]

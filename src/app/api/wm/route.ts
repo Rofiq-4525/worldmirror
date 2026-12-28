@@ -13,12 +13,15 @@ const management=z.discriminatedUnion('action',[
   z.strictObject({action:z.literal('list')}),
   z.strictObject({action:z.enum(['pause','resume']),address:email})
 ])
-const section=z.enum(['news','community','library','courses'])
+const section=z.enum(['news','community','library','courses','home','country','region'])
 const offset=z.int().min(0).max(1000000)
 const doc=z.strictObject({
   title:z.string().trim().min(1).max(180),body:z.string().trim().min(1).max(20000),
   byline:z.string().max(100).optional(),topic:z.string().max(80).optional(),
   country:z.string().max(2).optional(),tone:z.enum(['Positive','Negative']).optional(),
+  place:z.string().max(120).optional(),capital:z.string().max(120).optional(),population:z.string().max(25).optional(),
+  area:z.string().max(25).optional(),language:z.string().max(120).optional(),phone:z.string().max(32).optional(),
+  asset:z.uuid().optional(),format:z.enum(['image/jpeg','image/png','application/pdf']).optional(),
   image:z.string().max(1500).optional(),link:z.union([z.literal(''),z.url({protocol:/^https$/}).max(1500)]).optional()
 })
 const revision={id:z.uuid(),version:z.int().positive()}

@@ -2,12 +2,13 @@ import {useEffect,useState} from 'react'
 import {remote} from '../../bridge/remote'
 import styles from './Editor.module.css'
 
-export const labels={news:'World News',community:'Community',library:'Library',courses:'Courses'}
+export const labels={news:'World News',community:'Community',library:'Library',courses:'Courses',home:'Home',country:'Country',region:'Region'}
 export type Section=keyof typeof labels
-export type Content={title:string,body:string,byline?:string,topic?:string,country?:string,tone?:string,image?:string,link?:string}
+export type Content={title:string,body:string,byline?:string,topic?:string,country?:string,tone?:string,image?:string,link?:string,place?:string,capital?:string,population?:string,area?:string,phone?:string,language?:string,asset?:string,format?:string}
 type Released={id:string,doc:Content,published:string}
 
 export function Publication({doc,date,preview=false}:{doc:Content,date?:string,preview?:boolean}){
+  const file=doc.asset&&'/api/team?file='+encodeURIComponent(doc.asset)
   const resource=doc.link?.startsWith('https://')&&<a href={doc.link} target="_blank" rel="noopener noreferrer">{doc.link}</a>
   const body=<><p dir="auto">{doc.body}</p>{resource}</>
   return <article className={styles.entry}>
@@ -16,6 +17,8 @@ export function Publication({doc,date,preview=false}:{doc:Content,date?:string,p
     <small>{doc.byline||'WorldMirror'}{date?' · '+new Date(date).toLocaleDateString():''}</small>
     {doc.image?.startsWith('https://res.cloudinary.com/d5vjnkoy/image/upload/')&&
       <img src={doc.image} alt="" loading="lazy" referrerPolicy="no-referrer"/>}
+    {file&&(doc.format==='application/pdf'?<a href={file} download>Download PDF</a>:<img src={file} alt="" loading="lazy"/>)}
+    {preview&&doc.place&&<p>{[doc.place,doc.capital,doc.area,doc.population,doc.language,doc.phone].filter(Boolean).join(' · ')}</p>}
     {preview?body:<details><summary>Read more</summary>{body}</details>}
   </article>
 }
@@ -43,7 +46,7 @@ export function usePublications(section:Section){
   },[section,retry])
   return (filter:(doc:Content)=>boolean)=>{
     const visible=rows.filter(item=>filter(item.doc))
-    return {has:visible.length>0||error,view:<>
+    return {first:visible[0]?.doc,has:visible.length>0||error,view:<>
       {error&&<button className="light" onClick={()=>setRetry(value=>value+1)}>Retry publications</button>}
       {visible.map(row=><Publication key={row.id} doc={row.doc} date={row.published}/>)}
     </>}

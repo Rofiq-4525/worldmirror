@@ -1,3 +1,4 @@
+import {usePublications} from '../editorial/Publication'
 import {useRef,useState} from 'react'
 import {flushSync} from 'react-dom'
 import {createRoot,type Root} from 'react-dom/client'
@@ -70,7 +71,10 @@ function Leaders({data}:{data:Details}){
 
 // Country facts: mledoze/countries, CLDR and World Bank. Keep each specimen's source and licence.
 function Profile({data,info}:{data:Details,info:Facts}){
- const [capital,area,population,language,currencies,phone]=info
+ const releases=usePublications('country')(doc=>doc.place===data.key)
+ const currentFacts=releases.first
+ const capital=currentFacts?.capital||info[0],language=currentFacts?.language||info[3],phone=currentFacts?.phone||info[5]
+ const area=Number(currentFacts?.area)||info[1],population=Number(currentFacts?.population)||info[2],currencies=info[4]
  const {book,show}=data
  const format=new Intl.NumberFormat('en-US',{maximumFractionDigits:3}).format
  const currency=(code:string)=>book[code][0]+' ('+code+')'
@@ -89,11 +93,12 @@ function Profile({data,info}:{data:Details,info:Facts}){
    <dl>
      <div><dt>Capital</dt><dd>{capital}</dd></div>
      <div><dt>Area</dt><dd>{format(area)+' km²'}</dd></div>
-     <div><dt>Population <small>{data.key==='VA'?'(2024)':'(2025)'}</small></dt><dd>{format(population)+' people'}</dd></div>
+     <div><dt>Population {!currentFacts?.population&&<small>{data.key==='VA'?'(2024)':'(2025)'}</small>}</dt><dd>{format(population)+' people'}</dd></div>
      <div><dt>Main language</dt><dd>{language}</dd></div>
      <div><dt>Currency</dt><dd>{currencies.map(currency).join(' · ')}</dd></div>
      <div><dt>Calling code</dt><dd>{phone}</dd></div>
    </dl>
+   {releases.view}
    <section><h2 className={photos.length>2?'currencyHeading':undefined}>Currency gallery{photos.length>2&&
      <button type="button" className="currencyMore" aria-expanded={more} onClick={()=>expand(!more)}>{more?'Less':'More'}</button>}</h2>
      <div className="moneyPhotos">{photos.slice(0,more?photos.length:2).map(([key,image,,,,,caption],i)=>

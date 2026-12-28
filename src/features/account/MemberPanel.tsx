@@ -48,5 +48,5 @@ export function MemberPanel({manage,expected}:{manage:Manage,expected?:string}){
       </div>
     })}
     <p>Latest database copy · {panel.savedAt?new Date(panel.savedAt).toLocaleString():'Pending'}</p>
-  </details>{expected&&<EditorDesk expected={expected}/>}</>
+  </details>{expected&&<><button type="button" className="row" data-nav="super-admin">Super Admin →</button><EditorDesk expected={expected}/></>}</>
 }

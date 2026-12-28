@@ -1,3 +1,4 @@
+import {usePublications} from '../editorial/Publication'
 import {Contacts,type Directory} from './Contacts'
 import {Globe} from './Globe'
 import {Fragment} from "react"
@@ -29,6 +30,7 @@ function Atlas({view}: {view: Extract<View, {kind: 'atlas'}>}) {
 
 function Region({view}: {view: Extract<View, {kind: 'status'|'region'}>}) {
   const ready = view.kind === 'region'
+  const updates=usePublications('region')(doc=>ready&&doc.place===view.id)
   return <>
     <header className="strata-header" id="pageHeader" data-level={ready ? view.level : undefined}>
       <div className={'container ' + styles.header}>
@@ -46,7 +48,8 @@ function Region({view}: {view: Extract<View, {kind: 'status'|'region'}>}) {
       {!ready ? <p className={view.error ? 'error-state' : 'loading'}>{view.text}</p> : <>
         <div id="myPlace" />
         <Button className="solid" data-nav={'write/'+view.id}>＋ Write in diary</Button>
-        {view.blog && <section><h2 className="section-title">Description</h2>
+        {updates.view}
+        {!updates.has&&view.blog && <section><h2 className="section-title">Description</h2>
           <p className="blog-text">{view.blog.split('\n').map((line,i) =>
             <Fragment key={i}>{i>0 && <br />}{line}</Fragment>)}</p></section>}
         {!!view.gallery?.length && <section><h2 className="section-title"><span className="bar" />Photo</h2>
@@ -64,8 +67,13 @@ function Region({view}: {view: Extract<View, {kind: 'status'|'region'}>}) {
   </>
 }
 
+function Home(){
+  const updates=usePublications('home')(()=>true)
+  return <main className="wrap"><Globe /><div id="myPlace" />{updates.view}</main>
+}
+
 export function Explorer({view}: {view: View}) {
-  if (view.kind === 'home') return <main className="wrap"><Globe /><div id="myPlace" /></main>
+  if (view.kind === 'home') return <Home/>
   if (view.kind === 'atlas') return <Atlas view={view} />
   return <Region view={view} />
 }
