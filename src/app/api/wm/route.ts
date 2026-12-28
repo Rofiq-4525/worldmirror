@@ -9,7 +9,12 @@ const expected=z.uuid()
 const match={expected,id:z.uuid(),version:z.int().positive()}
 const note={place:z.string().trim().min(1).max(150),date:z.iso.date().min(10).refine(d=>!d.startsWith('0000')),
   body:z.string().min(1).max(12000).refine(s=>!!s.trim())}
+const management=z.discriminatedUnion('action',[
+  z.strictObject({action:z.literal('list')}),
+  z.strictObject({action:z.enum(['allow','cancel','pause','resume']),address:email})
+])
 const command=z.discriminatedUnion('op',[
+  z.strictObject({op:z.literal('pilot'),expected,change:management}),
   z.strictObject({op:z.literal('activity'),expected,action:z.unknown()}),
   z.strictObject({op:z.literal('googleStatus')}),
   z.strictObject({op:z.literal('google')}),
@@ -97,6 +102,15 @@ export async function POST(request:Request){
     }
     const user=await identity(db)
     if(!user || data.expected!==user.uid)return reply(401)
+    if(data.op==='pilot'){
+      if(!pilot)return reply(404)
+      const change=data.change
+      const result=await db.rpc('wm_manage_pilot',{
+        action:change.action,address:change.action==='list'?'':change.address
+      })
+      if(result.error)return reply(result.error.code==='42501'?403:400)
+      return reply(200,{panel:result.data})
+    }
     if(data.op==='activity')return await activity(db,user.uid,data.action,reply)
     if(data.op==='logout'){
       const {error}=await db.auth.signOut({scope:'local'})

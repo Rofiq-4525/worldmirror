@@ -9,3 +9,8 @@
 .google:disabled{cursor:default;color:#626663;border-color:#c5cac7}
 .google:focus-visible{outline:3px solid #11624f;outline-offset:3px}
 .provider small{color:#465d55;font-size:14px;line-height:1.4;text-align:center}
+.members{margin:16px 0;overflow-wrap:anywhere}
+.members summary{cursor:pointer;font-weight:600;padding:10px 0}
+.members form,.members>div{display:grid;gap:8px;margin:12px 0}
+.members input{width:100%;min-width:0}
+.members button{min-height:42px}

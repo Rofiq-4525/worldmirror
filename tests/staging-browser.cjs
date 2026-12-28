@@ -15,6 +15,7 @@ require('./browser.cjs')('Staging',async({open,go,ev,click,until,fixtures,send})
       if(op==='google')throw 'Provider unavailable'
       if(op==='recover')return {}
       if(data.expected!==${JSON.stringify(user.uid)})throw Error('Invalid owner')
+      if(op==='pilot')return {panel:{members:data.change.action==='allow'?[{email:data.change.address,state:'Pending'}]:[]}}
       if(op==='count')return {count:2}
       if(op==='list'){
         if(!data.after)return {notes:[${JSON.stringify(first)}],next:${JSON.stringify({date:first.date,id:first.id})}}
@@ -78,4 +79,15 @@ require('./browser.cjs')('Staging',async({open,go,ev,click,until,fixtures,send})
   await go('reset')
   await until('document.querySelector("#googleSignIn")?.disabled===false')
   assert.equal(await ev('document.querySelectorAll("[data-account] input, #submit, #switch").length'),0)
+  await ev('localStorage.setItem("test-login","yes")')
+  await open('account')
+  await until('!!document.querySelector("[data-account] summary")')
+  await click('[data-account] summary')
+  await ev(`const field=document.querySelector("[data-account] input");
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(field,"guest@example.invalid");
+    field.dispatchEvent(new Event("input",{bubbles:true}))`)
+  await click('[data-account] form button')
+  await until('document.querySelector("[data-account] summary").textContent.includes("1/20")')
+  await click('[data-account] details div button')
+  await until('document.querySelector("[data-account] summary").textContent.includes("0/20")')
 })

@@ -1,4 +1,5 @@
 import {useEffect,useState,type FormEvent} from 'react'
+import {MemberPanel,type Manage} from './MemberPanel'
 import styles from './Account.module.css'
 
 type Credentials={email:string,password:string,displayName?:string}
@@ -14,6 +15,7 @@ export type AccessProps={
   authenticate:(credentials:Credentials)=>Promise<void>
 }
 export type ProfileProps={
+  manage?:Manage
   name:string,email:string,notice:string,district:string,count:string
   signOut:()=>Promise<void>
 }
@@ -103,12 +105,13 @@ export function Access({signup,pilot,reset,recover,google,notice,toggle,backToLo
   </form>
 }
 
-export function Profile({name,email,notice,district,count,signOut}:ProfileProps) {
+export function Profile({name,email,notice,district,count,signOut,manage}:ProfileProps) {
   const {pending,error,run}=useAction()
   return <section className="panel">
     <h3>{name}</h3><p>{email}</p><p>{notice}</p>
     <button className="row" data-nav="district">{`My district · ${district}`}</button>
     <button className="row" data-nav="book">{`Diary · ${count} notes`}</button>
+    {manage&&<MemberPanel manage={manage}/>}
     <button id="out" className="light" disabled={pending} onClick={()=>run(signOut)}>Sign out</button>
     {error && <p className="warn" role="alert">{error}</p>}
   </section>

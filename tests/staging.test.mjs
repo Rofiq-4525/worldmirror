@@ -270,3 +270,22 @@ test('pilot refuses password flows before contacting auth and checks membership 
   assert.equal(revoked,1)
   assert.equal((await post({op:'create',expected,...note})).status,401)
 })
+
+test('member changes require pilot mode, matching session and a validated action',async()=>{
+  const {session,db,post}=fixture()
+  const change={action:'allow',address:'guest@example.invalid'}
+  const request={op:'pilot',expected,change}
+  assert.equal((await post(request)).status,404)
+  session.pilot=true
+  assert.equal((await post({...request,expected:crypto.randomUUID()})).status,401)
+  assert.equal((await post({...request,change:{...change,action:'grantAdmin'}})).status,400)
+  assert.equal((await post({...request,change:{...change,address:'invalid'}})).status,400)
+  db.rpc=async()=>({error:{code:'42501'}})
+  assert.equal((await post(request)).status,403)
+  db.rpc=async(name,params)=>{
+    assert.equal(name,'wm_manage_pilot')
+    assert.deepEqual(params,change)
+    return {data:{members:[]}}
+  }
+  assert.deepEqual(await (await post(request)).json(),{panel:{members:[]}})
+})

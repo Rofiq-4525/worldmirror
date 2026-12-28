@@ -886,8 +886,9 @@ async function authenticate(signup,next,{email,password,displayName}){
 }
 async function account(signup=false,next='account'){
  let count=notes.length
+ const owner=uid()
  if(remote&&me){
-  const serial=epochNav,owner=uid()
+  const serial=epochNav
   try{count=(await remote('count',{expected:owner})).count}
   catch{return notesUnavailable(serial,owner)}
   if(serial!==epochNav||owner!==uid())return
@@ -896,6 +897,7 @@ async function account(signup=false,next='account'){
  const notice=remote?(activity?scope+' · Notes, reading and course progress sync across devices. Community posts and comments are shared with members. Photos stay in this browser.':scope+' · Text notes sync across devices.'):cloud()?'':storage?'Accounts, photos and notes are stored in this browser only. Clearing browser data removes them. Use a separate test password.':'Storage is disabled. Your data will be lost when you close this page.'
  if(me)return shell.account.profile(accountHost('My account'),{
   name:me.displayName||me.email,email:me.email,notice,
+  manage:wmData.pilot?async change=>(await remote('pilot',{expected:owner,change})).panel:undefined,
   district:regionName(region(myDistrict))||'Select',count:bn(count),signOut
  })
  shell.account.access(accountHost(signup?'Create account':'Sign in'),{
