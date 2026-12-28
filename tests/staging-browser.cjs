@@ -161,6 +161,16 @@ require('./browser.cjs')('Staging',async({open,go,ev,click,until,fixtures,send})
     if(!member)await ev('localStorage.removeItem("test-login")')
     for(const [route,word] of [['world-news','news'],['library','books'],['study','courses'],['quiz','courses']]){
       await open(route)
+      if(route==='library'){
+        await until('document.querySelectorAll(".sampleShelf article").length===7')
+        assert.equal(await ev('document.querySelectorAll(".sampleShelf a[download]").length'),7)
+        await click('[data-kind="1"]')
+        await until('document.querySelectorAll(".sampleShelf article").length===26')
+        assert.deepEqual(await ev('Array.from(document.querySelectorAll(".sampleShelf section"),s=>s.querySelectorAll("article").length)'),[12,7,7])
+        await click('[data-kind="0"]')
+        await until('document.querySelectorAll(".sampleShelf article").length===7')
+        continue
+      }
       await until('document.querySelector(".wnEmpty")?.textContent.includes("No '+word+' published yet.")')
       assert.equal(await ev('document.querySelectorAll(".wnDemo,.wnCard,.lbTile,.csHero").length'),0)
     }

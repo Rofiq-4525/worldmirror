@@ -39,7 +39,7 @@ export function createLibrary() {
           persist={persist} back={back} author={route.author} />))
       } else {
         document.title='Library — WorldMirror'
-        flushSync(()=>page.render(<Shelf books={books} initial={filters} reading={reading}
+        flushSync(()=>page.render(<Shelf samples={route.samples} books={books} initial={filters} reading={reading}
           normalize={route.normalize} remember={next=>{filters=next}}
           open={index=>visits.add(route.open(index))} />))
       }

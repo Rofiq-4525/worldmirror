@@ -13,6 +13,7 @@ export type Filters = {kind:number, tab:number, query:string, choice:string}
 export type Route = {
   index?:number
   entryKey:string
+  samples:boolean
   books:(Row | undefined)[]
   people:string[][]
   normalize(value:string):string
@@ -50,7 +51,7 @@ export function results(books:Book[], reading:Reading, filters:Filters, normaliz
   const resume = !query && (tab===0 || tab===4) ? ordered(reading.last).slice(0,tab===4?6:1) : []
   if (tab===4) visible=ordered(reading.saved)
   if (tab===1 && !kind) visible.reverse()
-  const heading = query ? 'Search results' : tab===4 ? 'Saved' : kind ? 'বিশ্বদর্পন' :
+  const heading = query ? 'Search results' : tab===4 ? 'Saved' : kind ? 'Magazines' :
     tab===0 ? 'Featured Books' : tabs[tab]
   return {choices,visible,resume,heading,featured:!kind && !tab && !query}
 }

@@ -1,3 +1,4 @@
+import {SampleShelf,sampleShelf} from './SampleShelf'
 import {usePublications} from '../editorial/Publication'
 import {CatalogSearch} from '../../components/CatalogSearch'
 import {useState} from 'react'
@@ -16,17 +17,21 @@ function Grid({books,open}:GridProps) {
 }
 
 type Props = GridProps & {
+  samples:boolean
   reading:Reading
   initial:Filters
   remember(filters:Filters):void
   normalize:Route['normalize']
 }
 
-export function Shelf({books,reading,initial,remember,normalize,open}:Props) {
+export function Shelf({books,samples,reading,initial,remember,normalize,open}:Props) {
   const [filters,setFilters] = useState(initial)
   const {kind,tab,query,choice} = filters
-  const releases=usePublications('library')(doc=>!kind&&tab!==4&&!choice&&normalize([doc.title,doc.byline,doc.topic].join(' ')).includes(normalize(query)))
-  const {choices,visible,resume,heading,featured} = results(books,reading,filters,normalize)
+  const shelf=sampleShelf(samples,filters,normalize)
+  const releases=usePublications('library')(doc=>Boolean(kind)===(doc.topic?.startsWith('Magazine · ')??false)
+    &&tab!==4&&(!choice||doc.topic===choice||doc.byline===choice)&&normalize([doc.title,doc.byline,doc.topic].join(' ')).includes(normalize(query)))
+  const {choices:original,visible,resume,heading,featured} = results(books,reading,filters,normalize)
+  const choices=shelf.categories.length?[...new Set(['',...original,...shelf.categories])]:original
   function change(patch:Partial<Filters>,reset=false) {
     const next = {...filters,...(reset?{query:'',choice:''}:{}),...patch}
     setFilters(next)
@@ -59,10 +64,11 @@ export function Shelf({books,reading,initial,remember,normalize,open}:Props) {
           <span>{book.title}<small>{'Page '+(reading.pages[book.index]+1)+' of '+book.pages.length}</small></span>→
         </Button>)}
       </>}
-      <h2>{heading}</h2>
+      <h2>{shelf.count&&!query&&tab===0?(kind?'Magazines':'E-books'):heading}</h2>
       {releases.view}
-      {!visible.length ? releases.has?null: <div className="wnEmpty">
-        {!books.length?'No books published yet.':tab===4?'Open a title and tap Save to keep it here.':'No matching titles.'}
+      {shelf.count>0&&<SampleShelf groups={shelf.groups}/>}
+      {!visible.length ? releases.has||shelf.count?null: <div className="wnEmpty">
+        {samples&&tab!==4?'No matching titles.':!books.length?'No books published yet.':tab===4?'Open a title and tap Save to keep it here.':'No matching titles.'}
       </div> : featured ? <>
         <Grid books={visible.slice(0,3)} open={open} />
         <h2>New Arrivals</h2>

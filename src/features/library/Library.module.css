@@ -15,3 +15,11 @@
 .lbTurn{display:flex;justify-content:space-between}
 .lbTurn button{background:#e7eff7;padding:11px 15px;color:#153f6f;border-radius:9px;font:600 13px Arial}
 .lbTurn button:disabled{opacity:.4}
+.sampleShelf section{margin:0 0 24px}
+.sampleShelf h3{font:600 19px/1.5 Hind;color:#193b5c;margin:12px 0}
+.sampleShelf article{min-width:0}
+.sampleShelf a{text-decoration:none;overflow-wrap:anywhere}
+.sampleShelf img{width:100%;height:auto;border-radius:3px 6px 6px 3px;box-shadow:0 3px 7px #192f4729}
+.sampleShelf a:hover img{box-shadow:0 5px 11px #18273a42}
+.sampleShelf small{font:400 14px/1.4 Hind}
+.pdfLink{display:inline-block;padding:8px 0;color:var(--primary);font:600 13px/1.5 Hind}

@@ -1,0 +1,266 @@
+[
+  {
+    "id": "comparative-ideology",
+    "title": "কম্পারেটিভ আইডিওলজি",
+    "year": null,
+    "kind": "ebooks",
+    "category": "চিন্তা ও দর্শন",
+    "topic": "একই প্রশ্ন, ভিন্ন উত্তর"
+  },
+  {
+    "id": "ekti-renaissance",
+    "title": "একটি রেনেসাঁ",
+    "year": null,
+    "kind": "ebooks",
+    "category": "উপন্যাস",
+    "topic": "শেষ বেঞ্চের খাতা"
+  },
+  {
+    "id": "before-renaissance",
+    "title": "রেনেসাঁর আগে",
+    "year": null,
+    "kind": "ebooks",
+    "category": "ইতিহাস ও সমাজ",
+    "topic": "আলো আসার আগের কাজ"
+  },
+  {
+    "id": "half-brain",
+    "title": "অর্ধেক ব্রেইন",
+    "year": null,
+    "kind": "ebooks",
+    "category": "প্রযুক্তি ও চিন্তা",
+    "topic": "উত্তরের আগে এক মিনিট"
+  },
+  {
+    "id": "jamanar-dabi",
+    "title": "জামানার দাবি",
+    "year": null,
+    "kind": "ebooks",
+    "category": "সমাজ ও দায়িত্ব",
+    "topic": "কোন কাজটি এখন জরুরি"
+  },
+  {
+    "id": "jominer-dabi",
+    "title": "জমিনের দাবি",
+    "year": null,
+    "kind": "ebooks",
+    "category": "ভূমি ও জনপদ",
+    "topic": "একটি খালের স্মৃতি"
+  },
+  {
+    "id": "self-discipline",
+    "title": "মুসলিমদের আত্মশৃঙ্খলার সংকট",
+    "year": null,
+    "kind": "ebooks",
+    "category": "আত্মগঠন",
+    "topic": "একটি ছোট অঙ্গীকার"
+  },
+  {
+    "id": "world-2015",
+    "title": "বিশ্বদর্পণ",
+    "year": 2015,
+    "kind": "magazines",
+    "category": "বিশ্বদর্পণ",
+    "topic": "নদীর দুই তীর"
+  },
+  {
+    "id": "world-2016",
+    "title": "বিশ্বদর্পণ",
+    "year": 2016,
+    "kind": "magazines",
+    "category": "বিশ্বদর্পণ",
+    "topic": "শহরের ভেতর গ্রাম"
+  },
+  {
+    "id": "world-2017",
+    "title": "বিশ্বদর্পণ",
+    "year": 2017,
+    "kind": "magazines",
+    "category": "বিশ্বদর্পণ",
+    "topic": "মানচিত্রের ভাষা"
+  },
+  {
+    "id": "world-2018",
+    "title": "বিশ্বদর্পণ",
+    "year": 2018,
+    "kind": "magazines",
+    "category": "বিশ্বদর্পণ",
+    "topic": "বন্দরের দিনলিপি"
+  },
+  {
+    "id": "world-2019",
+    "title": "বিশ্বদর্পণ",
+    "year": 2019,
+    "kind": "magazines",
+    "category": "বিশ্বদর্পণ",
+    "topic": "পাহাড়ের পথ"
+  },
+  {
+    "id": "world-2020",
+    "title": "বিশ্বদর্পণ",
+    "year": 2020,
+    "kind": "magazines",
+    "category": "বিশ্বদর্পণ",
+    "topic": "জানালার পৃথিবী"
+  },
+  {
+    "id": "world-2021",
+    "title": "বিশ্বদর্পণ",
+    "year": 2021,
+    "kind": "magazines",
+    "category": "বিশ্বদর্পণ",
+    "topic": "বীজের যাত্রা"
+  },
+  {
+    "id": "world-2022",
+    "title": "বিশ্বদর্পণ",
+    "year": 2022,
+    "kind": "magazines",
+    "category": "বিশ্বদর্পণ",
+    "topic": "পানির শহর"
+  },
+  {
+    "id": "world-2023",
+    "title": "বিশ্বদর্পণ",
+    "year": 2023,
+    "kind": "magazines",
+    "category": "বিশ্বদর্পণ",
+    "topic": "সীমানার হাট"
+  },
+  {
+    "id": "world-2024",
+    "title": "বিশ্বদর্পণ",
+    "year": 2024,
+    "kind": "magazines",
+    "category": "বিশ্বদর্পণ",
+    "topic": "রাতের নগর"
+  },
+  {
+    "id": "world-2025",
+    "title": "বিশ্বদর্পণ",
+    "year": 2025,
+    "kind": "magazines",
+    "category": "বিশ্বদর্পণ",
+    "topic": "ভাষার ভূগোল"
+  },
+  {
+    "id": "world-2026",
+    "title": "বিশ্বদর্পণ",
+    "year": 2026,
+    "kind": "magazines",
+    "category": "বিশ্বদর্পণ",
+    "topic": "আগামীর জনপদ"
+  },
+  {
+    "id": "national-2020",
+    "title": "জাতীয় জুলুমনামা",
+    "year": 2020,
+    "kind": "magazines",
+    "category": "জাতীয় জুলুমনামা",
+    "topic": "অভিযোগের প্রথম নথি"
+  },
+  {
+    "id": "national-2021",
+    "title": "জাতীয় জুলুমনামা",
+    "year": 2021,
+    "kind": "magazines",
+    "category": "জাতীয় জুলুমনামা",
+    "topic": "সাক্ষ্যের সীমা"
+  },
+  {
+    "id": "national-2022",
+    "title": "জাতীয় জুলুমনামা",
+    "year": 2022,
+    "kind": "magazines",
+    "category": "জাতীয় জুলুমনামা",
+    "topic": "সংখ্যার পেছনের কথা"
+  },
+  {
+    "id": "national-2023",
+    "title": "জাতীয় জুলুমনামা",
+    "year": 2023,
+    "kind": "magazines",
+    "category": "জাতীয় জুলুমনামা",
+    "topic": "গোপনীয়তার দায়"
+  },
+  {
+    "id": "national-2024",
+    "title": "জাতীয় জুলুমনামা",
+    "year": 2024,
+    "kind": "magazines",
+    "category": "জাতীয় জুলুমনামা",
+    "topic": "ছবির প্রেক্ষাপট"
+  },
+  {
+    "id": "national-2025",
+    "title": "জাতীয় জুলুমনামা",
+    "year": 2025,
+    "kind": "magazines",
+    "category": "জাতীয় জুলুমনামা",
+    "topic": "প্রতিকারের খোঁজ"
+  },
+  {
+    "id": "national-2026",
+    "title": "জাতীয় জুলুমনামা",
+    "year": 2026,
+    "kind": "magazines",
+    "category": "জাতীয় জুলুমনামা",
+    "topic": "সংশোধনের ইতিহাস"
+  },
+  {
+    "id": "global-2020",
+    "title": "বৈশ্বিক জুলুমনামা",
+    "year": 2020,
+    "kind": "magazines",
+    "category": "বৈশ্বিক জুলুমনামা",
+    "topic": "ভাষান্তরের ঝুঁকি"
+  },
+  {
+    "id": "global-2021",
+    "title": "বৈশ্বিক জুলুমনামা",
+    "year": 2021,
+    "kind": "magazines",
+    "category": "বৈশ্বিক জুলুমনামা",
+    "topic": "সীমান্তের দুই পাশে"
+  },
+  {
+    "id": "global-2022",
+    "title": "বৈশ্বিক জুলুমনামা",
+    "year": 2022,
+    "kind": "magazines",
+    "category": "বৈশ্বিক জুলুমনামা",
+    "topic": "তুলনার শর্ত"
+  },
+  {
+    "id": "global-2023",
+    "title": "বৈশ্বিক জুলুমনামা",
+    "year": 2023,
+    "kind": "magazines",
+    "category": "বৈশ্বিক জুলুমনামা",
+    "topic": "অনুপস্থিত কণ্ঠ"
+  },
+  {
+    "id": "global-2024",
+    "title": "বৈশ্বিক জুলুমনামা",
+    "year": 2024,
+    "kind": "magazines",
+    "category": "বৈশ্বিক জুলুমনামা",
+    "topic": "বাস্তুচ্যুতির হিসাব"
+  },
+  {
+    "id": "global-2025",
+    "title": "বৈশ্বিক জুলুমনামা",
+    "year": 2025,
+    "kind": "magazines",
+    "category": "বৈশ্বিক জুলুমনামা",
+    "topic": "ডিজিটাল নথির আয়ু"
+  },
+  {
+    "id": "global-2026",
+    "title": "বৈশ্বিক জুলুমনামা",
+    "year": 2026,
+    "kind": "magazines",
+    "category": "বৈশ্বিক জুলুমনামা",
+    "topic": "বিশ্বজুড়ে জবাবদিহি"
+  }
+]

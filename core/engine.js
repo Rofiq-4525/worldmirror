@@ -494,7 +494,7 @@ function community(id){
 
 function wmLibrary(id){
  shell.library.show(appRoot,{
-  books:wmData.library.wmBooks,people:wmData.community.cmPeople,
+  samples:!!wmData.pilot,books:wmData.library.wmBooks,people:wmData.community.cmPeople,
   index:id===undefined?undefined:Number(id),entryKey:entry.key,normalize:norm,
   open(index){navigate('#/library/'+index);return entry.key},
   author:index=>navigate('#/community/profile-'+index),

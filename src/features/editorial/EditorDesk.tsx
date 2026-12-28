@@ -46,6 +46,10 @@ export function EditorDesk({expected,staff,places,onExpire}:{expected?:string,st
     event.preventDefault()
     if(!edit)return
     const doc=Object.fromEntries(new FormData(event.currentTarget))
+    if(edit.section==='library'){
+      if(doc.publication==='magazine')doc.topic='Magazine · '+(String(doc.topic).trim()||'General')
+      delete doc.publication
+    }
     if(edit.doc.asset){doc.asset=edit.doc.asset;doc.format=edit.doc.format!}
     void refresh(0,{...edit,action:'draft',doc})
   }
@@ -100,13 +104,16 @@ export function EditorDesk({expected,staff,places,onExpire}:{expected?:string,st
             type={['area','population'].includes(field)?'number':'text'} min="0" step="any" required/></label>)}
         </div>}
       </>}
+      {edit.section==='library'&&<label>Publication type<select name="publication" defaultValue={edit.doc.topic?.startsWith('Magazine · ')?'magazine':'ebook'}>
+        <option value="ebook">E-book</option><option value="magazine">Magazine</option>
+      </select></label>}
       <label>Title<input name="title" defaultValue={edit.doc.title} maxLength={180} required/></label>
       <label>Author or publisher<input name="byline" defaultValue={edit.doc.byline} maxLength={100}/></label>
       {edit.section==='news'?<>
         <label>Country code<input name="country" defaultValue={edit.doc.country||'BD'} pattern="[A-Z]{2}" required/></label>
         <label>News type<select name="tone" defaultValue={edit.doc.tone}><option>Positive</option><option>Negative</option></select></label>
         <label>Topic<select name="topic" defaultValue={edit.doc.topic}>{topics.map(t=><option key={t}>{t}</option>)}</select></label>
-      </>:<label>Category<input name="topic" maxLength={80} defaultValue={edit.doc.topic}/></label>}
+      </>:<label>Category<input name="topic" maxLength={edit.section==='library'?69:80} defaultValue={edit.section==='library'?edit.doc.topic?.replace(/^Magazine · /,''):edit.doc.topic}/></label>}
       <label>Content<textarea key={edit.doc.place} name="body" dir="auto" maxLength={20000} required defaultValue={edit.doc.body}/></label>
       <label>{edit.section==='news'?'Source URL':'Resource URL'}<input type="url" name="link" pattern="https://.+" required={edit.section==='news'} defaultValue={edit.doc.link}/></label>
       <label>Cloudinary image URL<input type="url" name="image" defaultValue={edit.doc.image}/></label>
