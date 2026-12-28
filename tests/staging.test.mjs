@@ -249,3 +249,24 @@ test('consecutive saves are serialized and version conflicts never overwrite a n
   assert.throws(()=>activity.save('reading','D'))
   assert.equal(changes.length,2)
 })
+
+test('pilot refuses password flows before contacting auth and checks membership on return',async()=>{
+  const {session,post,db}=fixture()
+  session.pilot=true
+  let clients=0,revoked=0
+  session.client=async()=>{clients++;return db}
+  const email='fixture@example.invalid',password='fixture-only-password'
+  for(const body of [{op:'register',displayName:'Member',email,password},{op:'login',email,password},
+    {op:'password',expected,password},{op:'recover',email}])assert.equal((await post(body)).status,403)
+  assert.equal(clients,0)
+  db.auth.exchangeCodeForSession=async()=>({error:null})
+  db.auth.signOut=async options=>{assert.equal(options.scope,'local');revoked++}
+  const {GET}=load('src/app/auth/callback/route.ts',session)
+  const callback=()=>GET(new Request(site+'/auth/callback?code=fixture&flow=reset'))
+  assert.equal((await callback()).headers.get('location'),site+'/#/account')
+  assert.equal(revoked,0)
+  session.identity=async()=>null
+  assert.equal((await callback()).headers.get('location'),site+'/#/account')
+  assert.equal(revoked,1)
+  assert.equal((await post({op:'create',expected,...note})).status,401)
+})

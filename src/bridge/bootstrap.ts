@@ -88,7 +88,7 @@ export async function prepareWorldMirror(signal: AbortSignal) {
   if (signal.aborted) return;
   const data = Object.fromEntries(entries);
   Object.assign(data,{createActivity})
-  if(process.env.NEXT_PUBLIC_WM_REMOTE==='true')Object.assign(data,{remote})
+  if(process.env.NEXT_PUBLIC_WM_REMOTE==='true')Object.assign(data,{remote,pilot:process.env.NEXT_PUBLIC_WM_PILOT==='true'})
   const media = data.media as Record<string,string>;
   function resolveMedia(key: string) {
     if (!Object.hasOwn(media, key) || !media[key]) throw Error("Missing media.json key " + key);

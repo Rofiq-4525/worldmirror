@@ -1,6 +1,6 @@
 import {activity} from '../../../server/activity'
 import {z} from 'zod'
-import {authOrigin,client,enabled,googleEnabled,headers,identity,site} from '../../../server/session'
+import {authOrigin,client,enabled,googleEnabled,headers,identity,pilot,site} from '../../../server/session'
 import type {NewNote} from '../../../server/schema'
 
 const email=z.email().max(254)
@@ -65,6 +65,7 @@ export async function POST(request:Request){
   if(request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')return reply(415)
   const data=await readCommand(request)
   if(data instanceof Response)return data
+  if(pilot && ['register','recover','login','password'].includes(data.op))return reply(403)
   try{
     if(data.op==='googleStatus')return reply(200,{available:await googleEnabled()})
     if(data.op==='google' && !await googleEnabled())return reply(503)

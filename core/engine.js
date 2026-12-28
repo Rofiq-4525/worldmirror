@@ -513,6 +513,7 @@ async function drawRoute() {
   if(route==='community')return community(id)
   if(route==='world-news')return worldNews(id)
   if(route==='book')return book()
+  if(wmData.pilot&&route==='reset')return account(false)
   if(remote&&route==='reset'&&me)return shell.account.access(accountHost('New password'),{
     reset:true,signup:false,notice:'Choose a new password.',toggle:()=>navigate('#/account'),
     async authenticate({password}){await remote('password',{expected:uid(),password});reloadAccount('account')}
@@ -891,13 +892,14 @@ async function account(signup=false,next='account'){
   catch{return notesUnavailable(serial,owner)}
   if(serial!==epochNav||owner!==uid())return
  }
- const notice=remote?(activity?'Staging · Notes, reading and course progress sync across devices. Community posts and comments are shared with members. Photos stay in this browser.':'Staging · Text notes sync across devices.'):cloud()?'':storage?'Accounts, photos and notes are stored in this browser only. Clearing browser data removes them. Use a separate test password.':'Storage is disabled. Your data will be lost when you close this page.'
+ const scope=wmData.pilot?'Private pilot':'Staging'
+ const notice=remote?(activity?scope+' · Notes, reading and course progress sync across devices. Community posts and comments are shared with members. Photos stay in this browser.':scope+' · Text notes sync across devices.'):cloud()?'':storage?'Accounts, photos and notes are stored in this browser only. Clearing browser data removes them. Use a separate test password.':'Storage is disabled. Your data will be lost when you close this page.'
  if(me)return shell.account.profile(accountHost('My account'),{
   name:me.displayName||me.email,email:me.email,notice,
   district:regionName(region(myDistrict))||'Select',count:bn(count),signOut
  })
  shell.account.access(accountHost(signup?'Create account':'Sign in'),{
-  signup,notice,recover:remote?email=>remote('recover',{email}):undefined,
+  signup,notice,pilot:wmData.pilot,recover:remote&&!wmData.pilot?email=>remote('recover',{email}):undefined,
   google:remote?{
    available:async()=>(await remote('googleStatus')).available,
    async start(){return (await remote('google')).url}

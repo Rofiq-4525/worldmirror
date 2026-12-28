@@ -1,6 +1,6 @@
 # WorldMirror · সদস্যদের তথ্য সংরক্ষণ
 
-এই কপিতে Next.js App Router, React ও TypeScript strict দিয়ে অ্যাপ চালু হয়। Home, Atlas, এলাকার পেজ, World News, Community, Library, Courses, Quiz, Notebook, Account, My District, Search ও Admin React-এ চলে। পুরোনো ইঞ্জিন রাউটিং, ব্রাউজারের ইতিহাস, ডেমো সেশন ও ডেটা সংরক্ষণ চালায়। এই সংস্করণ ডেমো পরীক্ষার জন্য।
+এই কপিতে Next.js App Router, React ও TypeScript strict দিয়ে অ্যাপ চালু হয়। Home, Atlas, এলাকার পেজ, World News, Community, Library, Courses, Quiz, Notebook, Account, My District, Search ও Admin React-এ চলে। পুরোনো ইঞ্জিন রাউটিং, ব্রাউজারের ইতিহাস, ডেমো সেশন ও ডেটা সংরক্ষণ চালায়। লোকাল কপি ডেমো। Production-এ শুধু আমন্ত্রিত Google অ্যাকাউন্ট লগইন করতে পারে।
 
 ## VS Code
 
@@ -41,6 +41,7 @@ Windows-এ পরীক্ষাগুলো ডিফল্টভাবে Mic
 - core/base.css, fonts, registry এবং data ফাইলগুলোর উৎস আগের পথেই আছে। public/core এবং public/data build-এর সময় কপি হয়। সেখানে সরাসরি সম্পাদনা কোরো না।
 - Next.js সার্ভার API ও ইমেইল callback চালায়। out/ শুধু স্থানীয় পরীক্ষার জন্য। এটি প্রকাশ কোরো না।
 - develop Preview-তে তিনটি নির্ধারিত ভেরিয়েবল থাকলে Supabase পরিচয় ও ব্যক্তিগত টেক্সট নোট চালু হয়। লগইন করলে Community, Library ও Courses-ও Supabase থেকে চলে। অন্যথায় স্থানীয় ডেমো। [সেটআপ, পরীক্ষা ও পুনরুদ্ধার](docs/STAGING.md) দেখো।
+- Production-এ আলাদা Supabase প্রকল্প আবশ্যক। [সীমিত প্রকাশ ও পুনরুদ্ধার](docs/PRODUCTION.md) দেখো।
 
 ## পুরোনো লিংক
 

@@ -4,6 +4,7 @@ import styles from './Account.module.css'
 type Credentials={email:string,password:string,displayName?:string}
 export type AccessProps={
   signup:boolean
+  pilot?:boolean
   reset?:boolean
   recover?:(email:string)=>Promise<void>
   google?:{available:()=>Promise<boolean>,start:()=>Promise<string>}
@@ -39,7 +40,7 @@ function useAction() {
   return {pending,error,run}
 }
 
-export function Access({signup,reset,recover,google,notice,toggle,backToLogin,authenticate}:AccessProps) {
+export function Access({signup,pilot,reset,recover,google,notice,toggle,backToLogin,authenticate}:AccessProps) {
   const {pending,error,run}=useAction()
   const [forgot,setForgot]=useState(false)
   const [sent,setSent]=useState(false)
@@ -64,8 +65,7 @@ export function Access({signup,reset,recover,google,notice,toggle,backToLogin,au
       displayName:signup ? String(data.get('nick')).trim() : undefined
     });if(signup&&recover)setSent(true)})
   }
-  return <form className="panel" onSubmit={submit}>
-    {google&&!forgot&&!reset&&<div className={styles.provider}>
+  const provider=google&&!forgot&&!reset&&<div className={styles.provider}>
       <button type="button" className={styles.google} id="googleSignIn" disabled={pending||!available}
         onClick={()=>void run(async()=>{
           const url=await google.start()
@@ -80,8 +80,16 @@ export function Access({signup,reset,recover,google,notice,toggle,backToLogin,au
         </svg>
         Continue with Google
       </button>
-      {available===false&&<small role="status">Google sign-in is unavailable. Please use email.</small>}
-    </div>}
+      {available===false&&<small role="status">Google sign-in is unavailable. {pilot?'Please try again later.':'Please use email.'}</small>}
+    </div>
+  if(pilot)return <section className="panel">
+    {provider}
+    <p className="warn" id="error" role="alert">{error}</p>
+    <p className={styles.notice}>Use your invited Google account. Visitors can browse sample content.</p>
+    <p className={styles.notice}>Your notes and progress are private. Members can see your community posts and comments. Photos stay in this browser.</p>
+  </section>
+  return <form className="panel" onSubmit={submit}>
+    {provider}
     {signup && <label>Name<input name="nick" required maxLength={60}/></label>}
     {!reset&&<label>Email<input type="email" name="email" required autoComplete="email"/></label>}
     {!forgot&&<label>Password<input type="password" name="pass" required minLength={reset||signup&&recover?10:6} placeholder={reset||signup&&recover?'At least 10 characters':'At least 6 characters'} autoComplete={signup||reset?'new-password':'current-password'}/></label>}
