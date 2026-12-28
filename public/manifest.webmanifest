@@ -4,9 +4,9 @@
   "short_name": "WorldMirror",
   "start_url": "/",
   "scope": "/",
-  "display": "fullscreen",
-  "background_color": "#ffffff",
-  "theme_color": "#073370",
+  "display": "standalone",
+  "background_color": "#fbfcfd",
+  "theme_color": "#fbfcfd",
   "icons": [
     {"src":"/pwa/icon-192.png","sizes":"192x192","type":"image/png"},
     {"src":"/pwa/icon-512.png","sizes":"512x512","type":"image/png"},

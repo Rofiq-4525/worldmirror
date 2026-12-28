@@ -8,8 +8,8 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.widget.Toast;
-import android.view.WindowManager;
-import androidx.browser.trusted.TrustedWebActivityDisplayMode;
+import androidx.browser.customtabs.CustomTabColorSchemeParams;
+import androidx.browser.customtabs.CustomTabsIntent;
 import androidx.browser.customtabs.CustomTabsClient;
 import androidx.browser.customtabs.CustomTabsServiceConnection;
 import androidx.browser.customtabs.CustomTabsSession;
@@ -27,10 +27,15 @@ public final class Launcher extends Activity {
                 client.warmup(0);
                 CustomTabsSession session = client.newSession(null);
                 if (session == null) { fallback(); return; }
-                // Hide system bars again after a swipe, keeping controls clear of the camera cutout.
+                // Use normal system bars and match the app strip and bottom tabs.
+                CustomTabColorSchemeParams bars = new CustomTabColorSchemeParams.Builder()
+                    .setToolbarColor(0xfffbfcfd)
+                    .setNavigationBarColor(0xfffbfcfd)
+                    .setNavigationBarDividerColor(0xffebedef)
+                    .build();
                 new TrustedWebActivityIntentBuilder(HOME)
-                    .setDisplayMode(new TrustedWebActivityDisplayMode.ImmersiveMode(
-                        true, WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER))
+                    .setColorScheme(CustomTabsIntent.COLOR_SCHEME_LIGHT)
+                    .setDefaultColorSchemeParams(bars)
                     .build(session).launchTrustedWebActivity(Launcher.this);
                 finish();
             } catch (RuntimeException error) { fallback(); }

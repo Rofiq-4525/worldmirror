@@ -1,7 +1,10 @@
 <resources>
   <style name="Pilot" parent="android:style/Theme.Material.Light.NoActionBar">
     <item name="android:windowBackground">@android:color/white</item>
-    <item name="android:windowFullscreen">true</item>
+    <item name="android:statusBarColor">#fbfcfd</item>
+    <item name="android:windowLightStatusBar">true</item>
+    <item name="android:navigationBarColor">#fbfcfd</item>
+    <item name="android:windowLightNavigationBar">true</item>
   </style>
   <string name="asset_statements" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://worldmirror-gold.vercel.app\"}}]</string>
 </resources>
