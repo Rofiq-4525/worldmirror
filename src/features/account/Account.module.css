@@ -1,1 +1,11 @@
 :global(.wrap) p.notice{margin-top:16px;font-size:14px}
+.provider{display:grid;gap:8px;margin-bottom:18px}
+.google{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  min-height:44px;padding:10px 12px;background:#fff;color:#1f1f1f;
+  border:1px solid #747775;border-radius:11px;
+  font:500 14px/20px "Google Sans",Arial,sans-serif
+}
+.google:disabled{cursor:default;color:#626663;border-color:#c5cac7}
+.google:focus-visible{outline:3px solid #11624f;outline-offset:3px}
+.provider small{color:#465d55;font-size:14px;line-height:1.4;text-align:center}

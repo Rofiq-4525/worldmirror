@@ -1,4 +1,4 @@
-import {useState,type FormEvent} from 'react'
+import {useEffect,useState,type FormEvent} from 'react'
 import styles from './Account.module.css'
 
 type Credentials={email:string,password:string,displayName?:string}
@@ -6,6 +6,7 @@ export type AccessProps={
   signup:boolean
   reset?:boolean
   recover?:(email:string)=>Promise<void>
+  google?:{available:()=>Promise<boolean>,start:()=>Promise<string>}
   notice:string
   toggle:()=>void
   backToLogin?:()=>void
@@ -38,10 +39,17 @@ function useAction() {
   return {pending,error,run}
 }
 
-export function Access({signup,reset,recover,notice,toggle,backToLogin,authenticate}:AccessProps) {
+export function Access({signup,reset,recover,google,notice,toggle,backToLogin,authenticate}:AccessProps) {
   const {pending,error,run}=useAction()
   const [forgot,setForgot]=useState(false)
   const [sent,setSent]=useState(false)
+  const [available,setAvailable]=useState<boolean|null>(null)
+  useEffect(()=>{
+    if(!google)return
+    let active=true
+    google.available().then(value=>{if(active)setAvailable(value)}).catch(()=>{if(active)setAvailable(false)})
+    return ()=>{active=false}
+  },[google])
   if(sent)return <section className="panel" role="status">Check your email and open the link in this browser. <button type="button" onClick={backToLogin??toggle}>Back</button></section>
   function submit(event:FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -57,6 +65,23 @@ export function Access({signup,reset,recover,notice,toggle,backToLogin,authentic
     });if(signup&&recover)setSent(true)})
   }
   return <form className="panel" onSubmit={submit}>
+    {google&&!forgot&&!reset&&<div className={styles.provider}>
+      <button type="button" className={styles.google} id="googleSignIn" disabled={pending||!available}
+        onClick={()=>void run(async()=>{
+          const url=await google.start()
+          if(!url.startsWith('https://'))throw Error('Invalid provider URL')
+          if(document.getElementById('googleSignIn')?.isConnected)window.location.assign(url)
+        })}>
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24">
+          <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.76h3.56c2.08-1.92 3.28-4.74 3.28-8.09Z"/>
+          <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.56-2.76c-.98.66-2.23 1.06-3.72 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23Z"/>
+          <path fill="#FBBC05" d="M5.84 14.11A6.61 6.61 0 0 1 5.49 12c0-.73.13-1.44.35-2.11V7.05H2.18A10.94 10.94 0 0 0 1 12c0 1.78.43 3.46 1.18 4.95l3.66-2.84Z"/>
+          <path fill="#EA4335" d="M12 5.36c1.62 0 3.06.56 4.2 1.64l3.15-3.15C17.45 2.07 14.97 1 12 1a11 11 0 0 0-9.82 6.05l3.66 2.84C6.71 7.29 9.14 5.36 12 5.36Z"/>
+        </svg>
+        Continue with Google
+      </button>
+      {available===false&&<small role="status">Google sign-in is unavailable. Please use email.</small>}
+    </div>}
     {signup && <label>Name<input name="nick" required maxLength={60}/></label>}
     {!reset&&<label>Email<input type="email" name="email" required autoComplete="email"/></label>}
     {!forgot&&<label>Password<input type="password" name="pass" required minLength={reset||signup&&recover?10:6} placeholder={reset||signup&&recover?'At least 10 characters':'At least 6 characters'} autoComplete={signup||reset?'new-password':'current-password'}/></label>}

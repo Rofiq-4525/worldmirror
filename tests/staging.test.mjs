@@ -136,3 +136,49 @@ test('callbacks stay on staging and only valid exchanges start recovery',async()
   assert.equal((await GET(new Request(site+'/auth/callback?code=fixture'))).status,404)
   assert.equal(exchanges,3)
 })
+
+test('Google uses only the configured Supabase authorization endpoint and an SSR PKCE cookie',async()=>{
+  const {post,session,db}=fixture()
+  const {createServerClient}=await import('@supabase/ssr')
+  const authOrigin='https://fixture.supabase.co'
+  session.authOrigin=authOrigin
+  const writes=[]
+  const sdk=createServerClient(authOrigin,'sb_publishable_fixture',{
+    cookies:{getAll:()=>[],setAll:values=>writes.push(...values)},
+    global:{fetch:async()=>{throw Error('Unexpected external request')}}
+  })
+  db.auth.signInWithOAuth=options=>sdk.auth.signInWithOAuth(options)
+  session.googleEnabled=async()=>false
+  assert.deepEqual(await (await post({op:'googleStatus'})).json(),{available:false})
+  assert.equal((await post({op:'google'})).status,503)
+  session.googleEnabled=async()=>true
+  assert.equal((await post({op:'google'},'https://other.example.test')).status,403)
+  assert.equal((await post({op:'google',redirectTo:site})).status,400)
+  assert.equal(writes.length,0)
+  const result=await post({op:'google'})
+  assert.equal(result.status,200)
+  const payload=await result.json()
+  assert.deepEqual(Object.keys(payload),['url'])
+  const url=new URL(payload.url)
+  assert.equal(url.origin+url.pathname,authOrigin+'/auth/v1/authorize')
+  assert.equal(url.searchParams.get('provider'),'google')
+  assert.equal(url.searchParams.get('redirect_to'),site+'/auth/callback')
+  assert.equal(url.searchParams.get('code_challenge_method'),'s256')
+  assert.ok(url.searchParams.get('code_challenge'))
+  assert.ok(writes.some(cookie=>cookie.name.endsWith('-code-verifier')&&cookie.value))
+  url.hostname='other.example.test'
+  db.auth.signInWithOAuth=async()=>({data:{url:url.href},error:null})
+  assert.equal((await post({op:'google'})).status,503)
+  session.enabled=false
+  assert.equal((await post({op:'google'})).status,404)
+})
+
+test('cancelling OAuth returns to sign-in without an exchange',async()=>{
+  const {session}=fixture()
+  let called=false
+  session.client=async()=>{called=true;throw Error()}
+  const {GET}=load('src/app/auth/callback/route.ts',session)
+  const result=await GET(new Request(site+'/auth/callback?error=access_denied&code=ignored'))
+  assert.equal(result.headers.get('location'),site+'/#/account')
+  assert.equal(called,false)
+})

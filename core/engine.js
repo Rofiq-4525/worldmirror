@@ -839,6 +839,10 @@ async function account(signup=false,next='account'){
  })
  shell.account.access(accountHost(signup?'Create account':'Sign in'),{
   signup,notice,recover:remote?email=>remote('recover',{email}):undefined,
+  google:remote?{
+   available:async()=>(await remote('googleStatus')).available,
+   async start(){return (await remote('google')).url}
+  }:undefined,
   toggle(){shell.account.clear();account(!signup,next)},
   backToLogin(){shell.account.clear();account(false,next)},
   authenticate:credentials=>authenticate(signup,next,credentials)

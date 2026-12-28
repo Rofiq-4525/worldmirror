@@ -1,4 +1,4 @@
-# Batch 2 · develop Preview
+# WorldMirror · develop Preview
 
 Use the stable [develop alias](https://worldmirror-git-develop-mohammad-rofiq.vercel.app/) for all account operations. The isolated staging project uses Supabase Auth and PostgreSQL. No production data, private photo uploads, legacy imports or remote admin editor. District, reading history, community activity and course progress remain local. Only the authenticated display name and text diary are remote. Refresh or reopen the diary to see changes from another device.
 
@@ -22,3 +22,15 @@ Run npm ci, npm run typecheck, npm run build and npm test in a clean demo checko
 ## Rollback
 
 Reassign only the develop Preview alias to the prior working deployment of 35291ce. Before rebuilding that revision, remove only the three develop Preview variables. Keep staging data and local browser storage intact. Review a forward migration before resuming. Do not drop tables, restore production, or promote staging.
+
+## Batch 4 · Google sign-in on develop
+
+Configure a Google OAuth web client for WorldMirror staging only. Use the standard openid, email and profile scopes. Keep the audience in testing and restrict access to approved test accounts. Never put the client secret in this repository, a Vercel public variable or chat.
+
+1. In [Google Auth Platform](https://console.cloud.google.com/auth/clients), use the authorized JavaScript origin `https://worldmirror-git-develop-mohammad-rofiq.vercel.app`. The authorized redirect URI is `https://mxxraefumvdmgndcpgra.supabase.co/auth/v1/callback`.
+2. In the [Supabase Google provider settings](https://supabase.com/dashboard/project/mxxraefumvdmgndcpgra/auth/providers?provider=Google), enter the web client ID and secret, enable Google and save. Keep nonce checks enabled. Check the exact Site URL and allowed app callbacks above.
+3. Reopen the account page on the stable develop alias. Test cancellation and a successful return in the same browser, verify the new member profile and sign out. Confirm that email login still works and the diary stays private. Use a designated staging account. No app rebuild is needed when enabling Google.
+
+The form checks provider availability at mount. If disabled or unreachable, the Google button stays disabled and email remains available. A second provider check precedes sign-in. The server creates a PKCE cookie and returns a Supabase authorization URL for the fixed app callback. Google controls consent. Supabase manages identity linking and the existing enrollment trigger creates the profile for a new user. Login returns to Account. The local demo has no external sign-in.
+
+To roll back the app change, revert this commit on develop to the behavior at 120c762. No database migration is involved. Changing provider settings is a separate administrative operation.

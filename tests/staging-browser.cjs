@@ -1,7 +1,7 @@
 // Exercise the real React forms and router without a live session or email.
 const assert=require('node:assert/strict')
 const fs=require('node:fs')
-require('./browser.cjs')('Staging',async({open,go,ev,click,until,fixtures})=>{
+require('./browser.cjs')('Staging',async({open,go,ev,click,until,fixtures,send})=>{
   const source=fs.readFileSync('out/core/engine.js','utf8')
   const user={uid:crypto.randomUUID(),displayName:'Fixture',email:'fixture@example.invalid'}
   const first={id:crypto.randomUUID(),version:1,place:'One',date:'2026-12-28',body:'First'}
@@ -11,6 +11,8 @@ require('./browser.cjs')('Staging',async({open,go,ev,click,until,fixtures})=>{
     const remote=async (op,data)=>{
       window.calls.push(op||'session')
       if(!op)return {user:localStorage.getItem('test-login')?${JSON.stringify(user)}:null}
+      if(op==='googleStatus')return {available:!!window.testGoogle}
+      if(op==='google')throw 'Provider unavailable'
       if(op==='recover')return {}
       if(data.expected!==${JSON.stringify(user.uid)})throw Error('Invalid owner')
       if(op==='count')return {count:2}
@@ -23,15 +25,30 @@ require('./browser.cjs')('Staging',async({open,go,ev,click,until,fixtures})=>{
   assert(source.includes('const remote=wmData.remote'))
   fixtures.set('core/engine.js',source.replace('const remote=wmData.remote',stub))
   await open('account')
-  await until('!!document.querySelector("#switch")')
+  await until('document.querySelector("#app small")?.textContent.includes("Google sign-in is unavailable")')
+  assert(await ev('document.querySelector("#googleSignIn").disabled && !document.querySelector("#submit").disabled'))
+  await ev('window.testGoogle=true')
+  await click('#switch')
+  await until('document.querySelector("#googleSignIn")?.disabled===false && !!document.querySelector("[name=nick]")')
+  await click('#switch')
+  await until('document.querySelector("#googleSignIn")?.disabled===false && !document.querySelector("[name=nick]")')
+  for(const width of [360,1366]){
+    await send('Emulation.setDeviceMetricsOverride',{width,height:800,mobile:width<600,deviceScaleFactor:1})
+    assert(await ev('document.documentElement.scrollWidth<=innerWidth && document.querySelector("#googleSignIn").getBoundingClientRect().height>=40'))
+  }
+  await click('#googleSignIn')
+  await until('document.querySelector("#error")?.textContent==="Provider unavailable" && !document.querySelector("#submit").disabled')
+  assert.deepEqual(await ev('window.calls'),['session','googleStatus','googleStatus','googleStatus','google'])
   await click('form.panel > button[type=button]')
   await until('document.querySelector("#submit")?.textContent==="Send reset link"')
+  assert.equal(await ev('!!document.querySelector("#googleSignIn")'),false)
   await ev('document.querySelector("[name=email]").value="fixture@example.invalid"')
   await click('#submit')
   await until('!!document.querySelector("#app [role=status] button")')
   await click('#app [role=status] button')
   await until('document.querySelector("#submit")?.textContent==="Sign in" && !document.querySelector("#submit").disabled')
-  assert.deepEqual(await ev('window.calls'),['session','recover'])
+  await until('document.querySelector("#googleSignIn")?.disabled===false')
+  assert.deepEqual(await ev('window.calls.slice(-2)'),['recover','googleStatus'])
   await ev('localStorage.setItem("test-login","yes")')
   await open('account')
   await until('!!document.querySelector("#out")')

@@ -1,5 +1,5 @@
 import {z} from 'zod'
-import {client,enabled,headers,identity,site} from '../../../server/session'
+import {authOrigin,client,enabled,googleEnabled,headers,identity,site} from '../../../server/session'
 import type {NewNote} from '../../../server/schema'
 
 const email=z.email().max(254)
@@ -9,6 +9,8 @@ const match={expected,id:z.uuid(),version:z.int().positive()}
 const note={place:z.string().trim().min(1).max(150),date:z.iso.date().min(10).refine(d=>!d.startsWith('0000')),
   body:z.string().min(1).max(12000).refine(s=>!!s.trim())}
 const command=z.discriminatedUnion('op',[
+  z.strictObject({op:z.literal('googleStatus')}),
+  z.strictObject({op:z.literal('google')}),
   z.strictObject({op:z.literal('register'),email,password,displayName:z.string().trim().min(1).max(60)}),
   z.strictObject({op:z.literal('login'),email,password:z.string().min(1).max(128)}),
   z.strictObject({op:z.literal('recover'),email}),
@@ -62,8 +64,21 @@ export async function POST(request:Request){
   const data=await readCommand(request)
   if(data instanceof Response)return data
   try{
+    if(data.op==='googleStatus')return reply(200,{available:await googleEnabled()})
+    if(data.op==='google' && !await googleEnabled())return reply(503)
     const db=await client()
     const callback=site+'/auth/callback'
+    if(data.op==='google'){
+      const result=await db.auth.signInWithOAuth({
+        provider:'google',options:{redirectTo:callback,skipBrowserRedirect:true}
+      })
+      if(result.error || !result.data.url)return reply(503)
+      const url=new URL(result.data.url)
+      if(url.origin!==authOrigin || url.pathname!=='/auth/v1/authorize' ||
+        url.searchParams.get('provider')!=='google' || url.searchParams.get('redirect_to')!==callback ||
+        !url.searchParams.get('code_challenge') || url.searchParams.get('code_challenge_method')?.toLowerCase()!=='s256')return reply(503)
+      return reply(200,{url:url.href})
+    }
     if(data.op==='recover'){
       const {error}=await db.auth.resetPasswordForEmail(data.email,{redirectTo:callback+'?flow=reset'})
       return reply(error?429:200)
