@@ -44,3 +44,4 @@ public/core/
 public/data/
 *.tsbuildinfo
 next-env.d.ts
+supabase/.temp/

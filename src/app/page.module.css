@@ -1,2 +1,4 @@
 .mount { display: contents; }
 .loading { text-align: center; margin-top: 20vh; }
+.sync{position:fixed;bottom:calc(82px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:1500;max-width:min(92vw,480px);width:max-content;background:#173e36;color:white;font:14px/1.45 Arial,sans-serif;padding:8px 14px;border-radius:12px;box-shadow:0 3px 14px #0002}
+.sync button{color:inherit;text-decoration:underline;margin-left:10px}

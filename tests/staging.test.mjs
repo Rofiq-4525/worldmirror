@@ -12,7 +12,7 @@ function load(path,session){
   const {outputText}=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}})
   const handlers={}
   const require=createRequire(import.meta.url)
-  Function('require','exports',outputText)(name=>name.endsWith('/session')?session:require(name),handlers)
+  Function('require','exports',outputText)(name=>name.endsWith('/session')?session:name.endsWith('/activity')?require('../src/server/activity.ts'):require(name),handlers)
   return handlers
 }
 function fixture(rows=[]){
@@ -181,4 +181,71 @@ test('cancelling OAuth returns to sign-in without an exchange',async()=>{
   const result=await GET(new Request(site+'/auth/callback?error=access_denied&code=ignored'))
   assert.equal(result.headers.get('location'),site+'/#/account')
   assert.equal(called,false)
+})
+
+test('member activity is session bound and stores stable book, lesson and post identities',async()=>{
+  const {post,db}=fixture()
+  const {books,courses,topics,posts,authors,convert}=await import('../core/identity.js')
+  const request=(action,uid=expected)=>post({op:'activity',expected:uid,action})
+  const writes=[]
+  db.from=table=>({
+    insert(fields){writes.push({table,...fields});return this},
+    update(fields){writes.push({table,...fields});return this},
+    match(fields){Object.assign(writes.at(-1),fields);return this},
+    eq(key,value){writes.at(-1)[key]=value;return this},
+    select(){return this},
+    single(){return {data:{id:crypto.randomUUID()}}},
+    maybeSingle(){return {data:writes.at(-1).version?null:{version:1}}}
+  })
+  const read={kind:'save',section:'reading',version:0,payload:convert('reading',{saved:[0],pages:{0:1},last:[0]},true)}
+  assert.equal((await request(read,crypto.randomUUID())).status,401)
+  for(const invalid of [{...read,owner_id:expected},{...read,payload:{...read.payload,saved:[0]}},
+    {...read,payload:{...read.payload,pages:{[books[0].edition]:3}}},
+    {kind:'post',body:' ',title:'',topic:topics[0].id},
+    {kind:'comment',target:'missing',body:'body'},
+    {kind:'profile',nickname:'Test',bio:'',interests:[],version:0,photo:'unapproved'}])
+    assert.equal((await request(invalid)).status,400)
+  assert.equal(writes.length,0)
+  assert.equal((await request(read)).status,200)
+  assert.deepEqual(writes.pop(),{table:'wm_activity',owner_id:expected,section:'reading',payload:read.payload})
+  assert.equal((await request({...read,version:7})).status,409)
+  assert.equal(writes.at(-1).owner_id,expected)
+  assert.equal(writes.at(-1).version,7)
+  const course=courses[0]
+  const payload=convert('courses',{0:{done:[0],page:1,score:1,saved:true,started:true,time:1234,
+    attempts:[{id:crypto.randomUUID(),quiz:course.quiz,score:1,time:1234,answers:Object.fromEntries(course.lessons.map(id=>[id,0]))}]}},true)
+  assert.equal((await request({kind:'save',section:'courses',version:0,payload})).status,200)
+  payload[course.id].page=courses[1].lessons[0]
+  assert.equal((await request({kind:'save',section:'courses',version:0,payload})).status,400)
+  assert.equal((await request({kind:'save',section:'community',version:0,
+    payload:{authors:[authors[0].id],topics:[topics[0].id],likes:[posts[0].id],saved:[]}})).status,200)
+  assert.equal((await request({kind:'post',body:'Post',title:'',topic:topics[0].id})).status,201)
+  assert.equal(writes.at(-1).owner_id,expected)
+  for(const target of [posts[0].id,crypto.randomUUID()]){
+    assert.equal((await request({kind:'comment',target,body:'Reply'})).status,201)
+    assert.equal(writes.at(-1)[target.startsWith('post-')?'seed_id':'post_id'],target)
+  }
+})
+
+test('consecutive saves are serialized and version conflicts never overwrite a newer copy',async()=>{
+  const {createActivity}=await import('../src/bridge/activity.ts')
+  let release
+  const messages=[],changes=[]
+  const activity=createActivity(expected,async(op,{action})=>{
+    if(action.kind==='load')return {version:2}
+    changes.push([action.version,action.payload])
+    if(action.version===2)return new Promise(resolve=>{release=resolve})
+    throw Object.assign(Error(),{name:'NoteConflict'})
+  },text=>messages.push(text))
+  await activity.ensure('reading',async()=>{})
+  activity.save('reading','A')
+  activity.save('reading','B')
+  activity.save('reading','C')
+  assert.deepEqual(changes,[[2,'A']])
+  release({version:3})
+  await new Promise(resolve=>setImmediate(resolve))
+  assert.deepEqual(changes,[[2,'A'],[3,'C']])
+  assert.match(messages.at(-1),/not saved/)
+  assert.throws(()=>activity.save('reading','D'))
+  assert.equal(changes.length,2)
 })

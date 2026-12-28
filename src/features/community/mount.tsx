@@ -18,7 +18,8 @@ export function createCommunity() {
     },
     show(host:HTMLElement, route:Route) {
       const {id} = route
-      const profile = id && /^profile-[0-3]$/.test(id) ? Number(id.slice(-1)) : null
+      const profile = id && /^profile-\d+$/.test(id) ? Number(id.slice(8)) : null
+      if(profile!==null&&!route.cmPeople[profile])return false
       if (id!==undefined && profile===null &&
         ![...session.data.own,...route.cmSeed].some(post=>post.id===id)) return false
       const active = session

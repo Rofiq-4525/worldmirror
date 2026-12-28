@@ -12,6 +12,7 @@ import type {PreparedApp} from '../bridge/bootstrap'
 import type {ShellActions} from '../bridge/shell'
 import {BottomNav, Header, ScrollControl} from './Navigation'
 import {Button, Dialog} from './Controls'
+import styles from '../app/page.module.css'
 
 const links = [
   ['', 'Home'], ['search', 'Search'], ['book', 'My diary'],
@@ -84,12 +85,14 @@ export function Shell({app, fail}: {app: PreparedApp, fail(error: unknown): void
   const [route, setRoute] = useState('')
   const [country, updateCountry] = useState({code: 'BD', name: 'Bangladesh'})
   const [drawer, setDrawer] = useState(false)
+  const [sync,setSync]=useState<{message:string,retry?:()=>void}>()
   const [picker, setPicker] = useState(0)
   const started = useRef(false)
   useEffect(() => {
     if (started.current) return
     started.current = true
     app.start({
+      syncStatus:(message,retry)=>setSync({message,retry}),
       pages:createPages(), details:createDetails(),
       account: createAccount(), notebook: createNotebook(),
       courses: createCourses(), library: createLibrary(), community: createCommunity(),
@@ -105,6 +108,9 @@ export function Shell({app, fail}: {app: PreparedApp, fail(error: unknown): void
     <Drawer open={drawer} close={() => actions?.close()} />
     {/* The engine owns the descendants of these three empty containers. */}
     <div id="modeBanner" />
+    {sync?.message&&<div className={styles.sync} role="status">
+      {sync.message}{sync.retry&&<Button onClick={sync.retry}>Retry</Button>}
+    </div>}
     <div id="app" />
     <BottomNav route={route} logo={app.logo} />
     <div id="modalRoot" />

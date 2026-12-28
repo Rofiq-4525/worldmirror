@@ -10,6 +10,7 @@ export type Data = {
   profile?: PersonalProfile
 }
 export type Route = {
+  service?:CommunityService
   cmPeople: [string,string,string,string][]
   cmSeed: Post[]
   cmTopics: string[]
@@ -19,7 +20,7 @@ export type Route = {
   close():void
   open(alias:string):string
   feed():void
-  save(value:Data):void
+  save(value:Data,patch:Partial<Data>):void
 }
 export type Filters = {type:number, tab:number, topic:number}
 export type Origin = 'story' | 'profile' | 'feed'
@@ -48,4 +49,13 @@ export function selectPosts(items:Post[], data:Data, {type,tab,topic}:Filters) {
     selected.sort((a,b)=>priority(b)-priority(a))
   }
   return selected
+}
+
+export type CommunityService = {
+  labels:Record<string,string[]>
+  interests:Record<number,number[]>
+  memberIds:string[]
+  post(value:Post):Promise<Post>
+  profile(value:PersonalProfile):Promise<void>
+  comment(target:string,body:string):Promise<void>
 }

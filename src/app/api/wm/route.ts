@@ -1,3 +1,4 @@
+import {activity} from '../../../server/activity'
 import {z} from 'zod'
 import {authOrigin,client,enabled,googleEnabled,headers,identity,site} from '../../../server/session'
 import type {NewNote} from '../../../server/schema'
@@ -9,6 +10,7 @@ const match={expected,id:z.uuid(),version:z.int().positive()}
 const note={place:z.string().trim().min(1).max(150),date:z.iso.date().min(10).refine(d=>!d.startsWith('0000')),
   body:z.string().min(1).max(12000).refine(s=>!!s.trim())}
 const command=z.discriminatedUnion('op',[
+  z.strictObject({op:z.literal('activity'),expected,action:z.unknown()}),
   z.strictObject({op:z.literal('googleStatus')}),
   z.strictObject({op:z.literal('google')}),
   z.strictObject({op:z.literal('register'),email,password,displayName:z.string().trim().min(1).max(60)}),
@@ -94,6 +96,7 @@ export async function POST(request:Request){
     }
     const user=await identity(db)
     if(!user || data.expected!==user.uid)return reply(401)
+    if(data.op==='activity')return await activity(db,user.uid,data.action,reply)
     if(data.op==='logout'){
       const {error}=await db.auth.signOut({scope:'local'})
       return reply(error?503:200)

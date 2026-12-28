@@ -35,6 +35,10 @@ function EditProfile() {
         if (file instanceof File && file.size) profile[key] = await resize(file,key==='photo'?512:1280)
       }
       if (!form.isConnected || !form.closest('dialog[open]')) return
+      if(route.service){
+        await route.service.profile(profile)
+        if(!form.isConnected||!form.closest('dialog[open]'))return
+      }
       if (save({profile},true)) route.close()
       else setError(true)
     } catch { setError(true) }
@@ -49,47 +53,70 @@ function EditProfile() {
     <div className="cmChecks">{route.cmTopics.map((topic,i)=>
       <label key={i}><input type="checkbox" name="interests" value={i}
         defaultChecked={old?.interests.includes(i)} />{topic}</label>)}</div>
-    <small>{error?'Could not save. Try a smaller photo or check browser storage.':'Preview only · Saved in this browser'}</small>
+    <small>{error?'Save incomplete. Check your connection, browser storage or changes in another session.':
+      route.service?'Members can see your name, bio and interests. Photos stay on this device.':'Preview only · Saved in this browser'}</small>
     <Button className="cmPrimary" type="submit" disabled={busy}>Save profile</Button>
   </form>
 }
 
 function Comments({id}:{id:string}) {
-  const {data,save} = useCommunity()
+  const {data,save,route} = useCommunity()
+  const [busy,setBusy]=useState(false)
+  const [error,setError]=useState(false)
   const replies = data.comments[id] || []
   return <>
     <div className="cmReplies">{replies.length ? replies.map((text,i)=>
-      <p key={i}><b>You</b><br /><Lines text={text} /></p>) : <p>No comments yet.</p>}</div>
-    <form onSubmit={e=>{
+      <p key={i}><b>{route.service?.labels[id]?.[i]??'You'}</b><br /><Lines text={text} /></p>) : <p>No comments yet.</p>}</div>
+    <form onSubmit={async e=>{
       e.preventDefault()
       const field = e.currentTarget.querySelector('textarea')!
-      if (!field.value.trim()) return
-      save({comments:{...data.comments,[id]:[...replies,field.value.trim()]}})
-      field.value=''
-      field.focus()
+      const text=field.value.trim()
+      if(!text||busy)return
+      setBusy(true)
+      setError(false)
+      try{
+        if(route.service)await route.service.comment(id,text)
+        if(save({comments:{...data.comments,[id]:[...replies,text]}}))field.value=''
+        field.focus()
+      }catch{setError(true)}
+      finally{setBusy(false)}
     }}>
-      <textarea aria-label="Comment" required maxLength={1600} placeholder="Write a comment" />
-      <Button className="cmPrimary" type="submit">Comment</Button>
+      <textarea aria-label="Comment" required readOnly={busy} maxLength={1600} placeholder="Write a comment" />
+      {route.service&&<small>Visible to signed-in members.</small>}
+      {error&&<p role="alert">Could not confirm your comment. Your draft is still here.</p>}
+      <Button className="cmPrimary" disabled={busy} type="submit">Comment</Button>
     </form>
   </>
 }
 
 function Compose({article,add}:{article:boolean,add(item:Post):void}) {
   const {route} = useCommunity()
-  return <form onSubmit={e=>{
+  const [busy,setBusy]=useState(false)
+  const [error,setError]=useState(false)
+  return <form onSubmit={async e=>{
     e.preventDefault()
-    const fields = new FormData(e.currentTarget)
+    const form=e.currentTarget
+    const fields = new FormData(form)
     const body = String(fields.get('body')).trim()
     const title = String(fields.get('title')||'').trim()
-    if (!body || (article && !title)) return
-    add({id:crypto.randomUUID(),body,title,author:3,topic:Number(fields.get('topic'))})
+    if (busy || !body || (article && !title)) return
+    const item={id:crypto.randomUUID(),body,title,author:3,topic:Number(fields.get('topic'))}
+    if(!route.service)return add(item)
+    setBusy(true)
+    setError(false)
+    try{
+      const created=await route.service.post(item)
+      if(form.isConnected&&form.closest('dialog[open]'))add(created)
+    }catch{setError(true)}
+    finally{setBusy(false)}
   }}>
-    <select aria-label="Topic" name="topic">{route.cmTopics.map((label,i)=>
+    <select aria-label="Topic" name="topic" disabled={busy}>{route.cmTopics.map((label,i)=>
       <option key={i} value={i}>{label}</option>)}</select>
-    {article && <input name="title" required maxLength={160} placeholder="Article title" aria-label="Title" />}
-    <textarea name="body" required rows={6} placeholder="Share your thoughts…" aria-label="Content" />
-    <small>Preview only · Saved in this browser</small>
-    <Button className="cmPrimary" type="submit">Add to preview</Button>
+    {article && <input name="title" required readOnly={busy} maxLength={160} placeholder="Article title" aria-label="Title" />}
+    <textarea name="body" required readOnly={busy} maxLength={route.service?12000:undefined} rows={6} placeholder="Share your thoughts…" aria-label="Content" />
+    <small>{route.service?'Visible to signed-in members.':'Preview only · Saved in this browser'}</small>
+    {error&&<p role="alert">Could not confirm publication. Your draft is still here.</p>}
+    <Button className="cmPrimary" disabled={busy} type="submit">{route.service?'Publish':'Add to preview'}</Button>
   </form>
 }
 

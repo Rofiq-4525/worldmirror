@@ -14,7 +14,7 @@ export function Profile({id,items,group,select}:Props) {
   const [person,role,description] = route.cmPeople[id]
   const name = own ? data.profile?.name || 'You' : person
   const bio = own ? data.profile?.bio : description
-  const interests = [[0,3,5],[1,4,5],[2,5,3],data.profile?.interests || []][id]
+  const interests = [[0,3,5],[1,4,5],[2,5,3],data.profile?.interests || []][id]??route.service?.interests[id]??[]
   const posts = items.filter(x=>x.author===id && !x.title)
   const articles = items.filter(x=>x.author===id && x.title)
   const visible = group ? articles : posts

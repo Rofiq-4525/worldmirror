@@ -37,7 +37,7 @@ export function Community({route,session,profile,origin,current}:Props) {
   function save(patch:Partial<Data>,strict=false) {
     if (!current()) return false
     const next = {...session.data,...patch}
-    try { route.save(next) }
+    try { route.save(next,patch) }
     catch {
       if (strict) return false
       tell('Changes are temporary in this browser.')
@@ -66,7 +66,8 @@ export function Community({route,session,profile,origin,current}:Props) {
     if (profile!==3) change({tab:0})
   }
   async function share(item:Post) {
-    const text = route.cmPeople[item.author][0]+' · WorldMirror\n'+(item.title?item.title+'\n':'')+item.body
+    const name=item.author===3?data.profile?.name||'Member':route.cmPeople[item.author][0]
+    const text = name+' · WorldMirror\n'+(item.title?item.title+'\n':'')+item.body
     const request = serial.current
     try {
       await navigator.clipboard.writeText(text)

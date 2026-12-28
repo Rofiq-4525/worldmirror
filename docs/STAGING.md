@@ -1,6 +1,6 @@
 # WorldMirror · develop Preview
 
-Use the stable [develop alias](https://worldmirror-git-develop-mohammad-rofiq.vercel.app/) for all account operations. The isolated staging project uses Supabase Auth and PostgreSQL. No production data, private photo uploads, legacy imports or remote admin editor. District, reading history, community activity and course progress remain local. Only the authenticated display name and text diary are remote. Refresh or reopen the diary to see changes from another device.
+Use the stable [develop alias](https://worldmirror-git-develop-mohammad-rofiq.vercel.app/) for all account operations. The isolated staging project uses Supabase Auth and PostgreSQL. No production data, private photo uploads, legacy imports or remote admin editor. District, news preferences, guest activity and images stay local. Signed-in text diaries, community activity, library and course progress use Supabase. Reload to pick up changes from another device.
 
 ## Setup
 
@@ -34,3 +34,14 @@ Configure a Google OAuth web client for WorldMirror staging only. Use the standa
 The form checks provider availability at mount. If disabled or unreachable, the Google button stays disabled and email remains available. A second provider check precedes sign-in. The server creates a PKCE cookie and returns a Supabase authorization URL for the fixed app callback. Google controls consent. Supabase manages identity linking and the existing enrollment trigger creates the profile for a new user. Login returns to Account. The local demo has no external sign-in.
 
 To roll back the app change, revert this commit on develop to the behavior at 120c762. No database migration is involved. Changing provider settings is a separate administrative operation.
+
+## Community, Library and Courses · member_activity
+
+Only the existing develop Preview and isolated staging database use this integration. The hosted migration is recorded as 20261228025516 by the migration tool. The matching CLI-generated script is 20261228025336_member_activity.sql. Compare by name and contents before any future migration. Do not apply either existing migration again.
+
+- On a fresh isolated test database, apply identity_notebook and member_activity in order, then inspect the output of `node scripts/seed-catalog.mjs`. Run the generated SQL once in the test database. It loads 4 sample people, 6 topics, 12 sample posts, 9 books or magazines and 5 courses. It never overwrites an existing ID. Content changes require a separate reviewed migration.
+- Guests and local demo users retain the browser-only flow. Existing browser data is not imported or deleted. On the same browser and account, `/?activity=local#/community`, `/?activity=local#/library` and `/?activity=local#/study` open the previous device-only state. Remove the query and reload to resume remote mode. This switch does not affect authentication or the private diary.
+- Signed-in members see the shared sample catalog and each other's new text posts, articles, comments, chosen nickname, bio and interests. An unset public name appears as Member. The private account email and display name are never used as public profile data. Profile images stay on this device. Reactions, follows, saved entries, reading position and course activity remain owner-only.
+- Progress writes are serialized per member and section with optimistic version checks. Wait until Saving disappears before closing. Retry after a network interruption. Reload on a version conflict to see the server copy. The app does not automatically merge concurrent edits or promise offline delivery. Changes are fetched on first visit to a module in a page session. Reload to refresh. Only the last 25 attempts per course and the best score are retained. Quizzes are practice exercises scored in the browser, not certified assessments.
+- Run supabase/tests/activity.sql on isolated staging in a single transaction. It rolls back its synthetic users, comments and test records. Check the final result and counts. The browser suite uses a synthetic transport in an isolated profile and never publishes real posts. Verify device-to-device sync with designated testers before a wider rollout. The pilot loads shared feed pages into memory. Add user moderation and deletion controls before public release.
+- Roll back the app by reverting this change on develop to the behavior at 0cbc553. Keep the database tables in place and preserve member data. No destructive down migration is required.

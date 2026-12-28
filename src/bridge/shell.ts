@@ -7,6 +7,7 @@ export interface ShellActions {
 }
 
 export interface ShellBridge {
+  syncStatus(message:string,retry?:()=>void):void
   pages: ReturnType<typeof import('../features/search/mount').createPages>
   details: ReturnType<typeof import('../features/explorer/Details').createDetails>
   account: ReturnType<typeof import('../features/account/mount').createAccount>

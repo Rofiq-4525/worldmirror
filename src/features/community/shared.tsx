@@ -25,12 +25,12 @@ export function Lines({text}:{text:string}) {
 }
 
 export function Avatar({id,cover=false}:{id:number,cover?:boolean}) {
-  const {data} = useCommunity()
+  const {data,route} = useCommunity()
   const src = id===3 && data.profile?.[cover?'cover':'photo']
-  return <span className={(cover?'cmCover':'cmAvatar')+' a'+id} role="img"
+  return <span className={(cover?'cmCover':'cmAvatar')+' a'+(id>=4?3:id)} role="img"
     aria-label={cover?'Cover photo':'Profile photo'}
     style={src?{backgroundImage:'url("'+src+'")',backgroundSize:'cover',backgroundPosition:'center'}:undefined}>
-    {!src && id===3 && !cover ? 'Y' : ''}
+    {!src && !cover ? id===3?'Y':id>=4?route.cmPeople[id][0].slice(0,1):'' : ''}
   </span>
 }
 

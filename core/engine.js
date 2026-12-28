@@ -1,6 +1,6 @@
 import {createGlobe} from './explorer/globe.js'
 import {createStorage} from './storage.js'
-import {resolveLink,stableLink,courses} from './identity.js'
+import {resolveLink,stableLink,courses,bindCatalog,convert} from './identity.js'
 
 export async function start(wmData,readData,shell){
 const vault=createStorage(local)
@@ -384,14 +384,58 @@ function worldNews(id){
  })
 }
 
+let activity,communityView
+async function prepareActivity(section){
+ await activity.ensure(section,async(raw,payload)=>{
+  const catalog=await bindCatalog(raw)
+  if(section==='reading'){
+   wmData.library={wmBooks:catalog.wmBooks}
+   wmData.community={...wmData.community,cmPeople:catalog.cmPeople}
+   shell.library.reset(payload?convert(section,payload,false):{saved:[],pages:{},last:[]})
+  }else if(section==='courses'){
+   wmData.courses={wmCourses:catalog.wmCourses}
+   wmData.library={wmBooks:catalog.wmBooks}
+   shell.courses.reset(payload?convert(section,payload,false):{})
+  }else{
+   const images=vault.read('community-images',{})
+   const result=await activity.community(catalog,payload,images)
+   wmData.community=catalog
+   communityView=result.view
+   shell.community.reset(result.data)
+  }
+ })
+}
+function storeActivity(section,value){
+ if(!activity)return vault.write(section,value)
+ if(section==='courses'){
+  value=Object.fromEntries(Object.entries(value).map(([id,p])=>[id,{...p,attempts:p.attempts?.slice(-25)}]))
+ }
+ activity.save(section,convert(section,value,true))
+}
 function community(id){
  document.title='Community — WorldMirror'
+ const members=communityView?.service.memberIds
+ if(members&&id?.startsWith('member-')){
+  const member=members.indexOf(id.slice(7))
+  if(member<0)return unavailable('community')
+  id='profile-'+member
+ }
  const shown=shell.community.show(appRoot,{
-  ...wmData.community,id,entryKey:entry.key,showDialog,
+  ...wmData.community,...communityView,id,entryKey:entry.key,showDialog,
   close:()=>closeLayer(),
-  open(alias){navigate('#/community/'+alias);return entry.key},
+  open(alias){
+   const member=alias.startsWith('profile-')?Number(alias.slice(8)):-1
+   navigate('#/community/'+(members&&member>=4?'member-'+members[member]:alias))
+   return entry.key
+  },
   feed:()=>navigate('#/community'),
-  save:value=>vault.write('community',value)
+  save(value,patch){
+   if(!activity)return vault.write('community',value)
+   if(patch.profile){
+    const {photo,cover}=patch.profile
+    vault.write('community-images',{photo,cover})
+   }else if(!patch.comments&&!patch.own)activity.save('community',activity.preferences(value))
+  }
  })
  if(!shown)return unavailable('community')
 }
@@ -403,7 +447,7 @@ function wmLibrary(id){
   open(index){navigate('#/library/'+index);return entry.key},
   author:index=>navigate('#/community/profile-'+index),
   shelf:()=>navigate('#/library'),
-  save:value=>vault.write('reading',value)
+  save:value=>storeActivity('reading',value)
  })
 }
 
@@ -413,7 +457,7 @@ function showCourses(route,id){
   rows:wmData.courses.wmCourses,registry:courses,normalize:norm,
   titles:wmData.community?wmData.library?.wmBooks.map(book=>book?.[0]):undefined,
   open(path){navigate('#/'+path);return entry.key},
-  save:value=>vault.write('courses',value)
+  save:value=>storeActivity('courses',value)
  })
 }
 
@@ -435,6 +479,15 @@ async function drawRoute() {
   closeDrawer();
   document.title='WorldMirror';
   updateActiveTab(route==='write'?'book':route==='quiz'?'study':route);
+  if(activity&&['community','library','study','quiz'].includes(route)){
+    const serial=epochNav
+    try{await prepareActivity(route==='library'?'reading':route==='community'?'community':'courses')}
+    catch{
+      if(serial===epochNav)page('Could not load',{message:'Check your connection.',retry:()=>renderRoute()})
+      return
+    }
+    if(serial!==epochNav)return
+  }
   const needs = {'world-news':['news'],community:['community'],library:['library','community'],study:['courses'],quiz:['courses']}
   const missing = Object.hasOwn(needs,route) && needs[route].find(key=>!wmData[key])
   if(missing){
@@ -748,6 +801,12 @@ async function digest(p,s){
 const uid=()=>me?.uid||'guest', cloud=()=>backend==='firebase', doc=(...p)=>fb.doc(fb.db,...p)
 async function loadUser(){
  vault.use(me?((remote||cloud())?'auth':'demo'):'guest',me?.uid)
+ if(remote&&me&&new URLSearchParams(location.search).get('activity')!=='local'){
+  activity=wmData.createActivity(me.uid,remote,shell.syncStatus)
+  window.addEventListener('beforeunload',event=>{
+   if(activity.pending()){event.preventDefault();event.returnValue=true}
+  })
+ }
  applyCountry(vault.country())
  shell.news.reset(vault.read('news',[]))
  shell.community.reset(vault.read('community',{authors:[0,1],topics:[],likes:[],saved:[],comments:{},own:[]}))
@@ -832,7 +891,7 @@ async function account(signup=false,next='account'){
   catch{return notesUnavailable(serial,owner)}
   if(serial!==epochNav||owner!==uid())return
  }
- const notice=remote?'Staging · Text notes sync across devices. Other preferences stay in this browser.':cloud()?'':storage?'Accounts, photos and notes are stored in this browser only. Clearing browser data removes them. Use a separate test password.':'Storage is disabled. Your data will be lost when you close this page.'
+ const notice=remote?(activity?'Staging · Notes, reading and course progress sync across devices. Community posts and comments are shared with members. Photos stay in this browser.':'Staging · Text notes sync across devices.'):cloud()?'':storage?'Accounts, photos and notes are stored in this browser only. Clearing browser data removes them. Use a separate test password.':'Storage is disabled. Your data will be lost when you close this page.'
  if(me)return shell.account.profile(accountHost('My account'),{
   name:me.displayName||me.email,email:me.email,notice,
   district:regionName(region(myDistrict))||'Select',count:bn(count),signOut

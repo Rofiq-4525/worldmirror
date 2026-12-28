@@ -1,3 +1,4 @@
+import {createActivity} from './activity'
 import {remote} from './remote'
 import type {ShellBridge} from './shell'
 type Dataset = Record<string, unknown>
@@ -86,6 +87,7 @@ export async function prepareWorldMirror(signal: AbortSignal) {
   ]);
   if (signal.aborted) return;
   const data = Object.fromEntries(entries);
+  Object.assign(data,{createActivity})
   if(process.env.NEXT_PUBLIC_WM_REMOTE==='true')Object.assign(data,{remote})
   const media = data.media as Record<string,string>;
   function resolveMedia(key: string) {
