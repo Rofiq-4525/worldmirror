@@ -1,3 +1,4 @@
+import {usePublications} from '../editorial/Publication'
 import {useRef, useState, type CSSProperties} from 'react'
 import {Button} from '../../components/Controls'
 import {FilterSheet, type Sheet} from './FilterSheet'
@@ -20,6 +21,8 @@ export function WorldNews({route,session,brief}: Props) {
   const sequence = useRef(0)
   const [sheet,setSheet] = useState<{mode: Sheet, id: number}>()
   const {country,topic,tone,tab} = filters
+  const releases=usePublications('news')(doc=>doc.tone===(tone?'Negative':'Positive')&&(!country||country===doc.country)&&
+    (!topic||topic===doc.topic)&&(tab!==4||following.has(doc.country||'')||following.has(doc.topic||'')))
   const countries = route.groups.flatMap(group=>group.countries)
   const lookup = (key:string) => countries.find(c=>c.key===key)
 
@@ -93,10 +96,11 @@ export function WorldNews({route,session,brief}: Props) {
     {route.stories.some(Boolean) && <><QuickUpdates items={items} state={quick} update={update} read={read} />
     <div className="wnDemo">Demo · Sample stories and images</div></>}
     <section id="wnList" lang="bn">
+      {releases.view}
       {items.length ? items.map(({index,story})=>
         <Button key={index} className="wnCard" data-story={index} onClick={()=>read(index)}>
           <strong>{story[1]}</strong><Photo index={index} />
-        </Button>) : <div className="wnEmpty" lang="en">
+        </Button>) : releases.has?null:<div className="wnEmpty" lang="en">
           {!route.stories.some(Boolean)?'No news published yet.':tab===4 && !following.size ? 'Follow a country or topic to see its stories here.' : 'No sample stories match this selection.'}
           <br /><Button onClick={()=>change(filtered ? {country:'',topic:''} : {tab:0})}>
             {filtered?'Clear filters':'Explore stories'}

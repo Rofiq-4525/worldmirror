@@ -94,6 +94,38 @@ require('./browser.cjs')('Staging',async({open,go,ev,click,until,fixtures,send})
   await until('document.querySelector("[data-account] summary").textContent.includes("0 active")')
   await click('[data-account] details div button')
   await until('document.querySelector("[data-account] summary").textContent.includes("1 active")')
+  await ev(`(()=>{
+    const original=window.fetch
+    let item
+    window.confirm=()=>true
+    window.fetch=async(url,init)=>{
+      if(url!=='/api/wm')return original(url,init)
+      const {op,command}=JSON.parse(init.body)
+      if(op!=='editor')throw Error('Unexpected operation')
+      const {action}=command
+      if(action==='list')return Response.json({editor:'Azim Ahmed',items:item?[item]:[],total:item?1:0})
+      if(action==='draft')item={section:command.section,id:crypto.randomUUID(),version:1,draft:command.doc,history:[]}
+      if(action==='publish')item={...item,live:item.draft,draft:null,version:2}
+      if(action==='withdraw')item={...item,draft:item.live,live:null,version:3}
+      return Response.json({})
+    }
+  })()`)
+  const desk='[data-account] details:nth-of-type(2)'
+  await click(desk+' summary')
+  await until('document.querySelector("[data-account]").textContent.includes("No drafts yet.")')
+  await click(desk+' button')
+  await until('!!document.querySelector("[name=title]")')
+  await ev(`(()=>{
+    for(const [name,value] of Object.entries({title:'Fixture story',body:'Temporary article',link:'https://example.org/story'})){
+      document.querySelector('[name='+name+']').value=value
+    }
+    document.querySelector('[name=title]').form.requestSubmit()
+  })()`)
+  await until('document.querySelector("[data-account]").textContent.includes("Approve & publish")')
+  await click(desk+' section button:nth-child(2)')
+  await until('document.querySelector("[data-account]").textContent.includes("Withdraw")')
+  await click(desk+' section button:nth-child(2)')
+  await until('document.querySelector("[data-account]").textContent.includes("Approve & publish")')
   for(const name of ['news','library','courses'])fixtures.set('data/'+name+'.json',fs.readFileSync('data/live/'+name+'.json'))
   const community=JSON.parse(fs.readFileSync('data/community.json'))
   community.cmSeed=[]

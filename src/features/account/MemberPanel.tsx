@@ -1,11 +1,12 @@
 import {useEffect,useState} from 'react'
+import {EditorDesk} from '../editorial/EditorDesk'
 import styles from './Account.module.css'
 
 type Change={action:'list'}|{action:'pause'|'resume',address:string}
 type Panel={savedAt:string|null,members:{email:string,state:'Active'|'Paused'}[]}
 export type Manage=(change:Change)=>Promise<Panel|null>
 
-export function MemberPanel({manage}:{manage:Manage}){
+export function MemberPanel({manage,expected}:{manage:Manage,expected?:string}){
   const [panel,setPanel]=useState<Panel|null>(null)
   const [busy,setBusy]=useState(false)
   const [message,setMessage]=useState('')
@@ -27,7 +28,7 @@ export function MemberPanel({manage}:{manage:Manage}){
     }catch{setMessage('Could not update. Reload the list and try again.')}
     finally{setBusy(false)}
   }
-  return <details className={styles.members}>
+  return <><details className={styles.members}>
     <summary>Manage members · {count} active</summary>
     <p>Anyone with a verified Google account can join.</p>
     <button type="button" onClick={async()=>{
@@ -47,5 +48,5 @@ export function MemberPanel({manage}:{manage:Manage}){
       </div>
     })}
     <p>Latest database copy · {panel.savedAt?new Date(panel.savedAt).toLocaleString():'Pending'}</p>
-  </details>
+  </details>{expected&&<EditorDesk expected={expected}/>}</>
 }

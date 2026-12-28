@@ -1,3 +1,4 @@
+import {usePublications} from '../editorial/Publication'
 import {useEffect,useRef,useState} from 'react'
 import {Button} from '../../components/Controls'
 import {Forms} from './Forms'
@@ -27,6 +28,7 @@ export function Community({route,session,profile,origin,current}:Props) {
   const story = items.find(x=>x.id===route.id)
   const {type,tab,topic:filter} = filters
   const selected = selectPosts(items,data,filters)
+  const releases=usePublications('community')(doc=>tab===1&&type===0)
   const followed = data.topics.includes(filter)
 
   function tell(text:string) {
@@ -113,7 +115,8 @@ export function Community({route,session,profile,origin,current}:Props) {
                 {followed?'Unfollow ':'Follow '}{route.cmTopics[filter]}
               </Button>}
             </>}
-            {selected.length ? selected.map(item=><PostCard key={item.id} item={item} />) :
+            {releases.view}
+      {selected.length ? selected.map(item=><PostCard key={item.id} item={item} />) : releases.has?null:
               <div className="wnEmpty">
                 {tab===3?'Nothing saved here yet.':tab===0?'Follow an author to see their writing here.':tab===1?(type?'No articles published yet.':'No posts published yet.'):'No entries for this topic yet.'}
                 <br /><Button data-tab="1" onClick={()=>change({tab:1,topic:-1})}>Explore</Button>

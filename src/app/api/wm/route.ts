@@ -13,7 +13,24 @@ const management=z.discriminatedUnion('action',[
   z.strictObject({action:z.literal('list')}),
   z.strictObject({action:z.enum(['pause','resume']),address:email})
 ])
+const section=z.enum(['news','community','library','courses'])
+const offset=z.int().min(0).max(1000000)
+const doc=z.strictObject({
+  title:z.string().trim().min(1).max(180),body:z.string().trim().min(1).max(20000),
+  byline:z.string().max(100).optional(),topic:z.string().max(80).optional(),
+  country:z.string().max(2).optional(),tone:z.enum(['Positive','Negative']).optional(),
+  image:z.string().max(1500).optional(),link:z.union([z.literal(''),z.url({protocol:/^https$/}).max(1500)]).optional()
+})
+const revision={id:z.uuid(),version:z.int().positive()}
+const editorAction=z.union([
+  z.strictObject({action:z.literal('list'),offset}),
+  z.strictObject({action:z.literal('draft'),section,doc,version:z.literal(0)}),
+  z.strictObject({action:z.literal('draft'),section,doc,...revision}),
+  z.strictObject({action:z.enum(['publish','withdraw']),...revision})
+])
 const command=z.discriminatedUnion('op',[
+  z.strictObject({op:z.literal('publications'),section,offset}),
+  z.strictObject({op:z.literal('editor'),expected,command:editorAction}),
   z.strictObject({op:z.literal('pilot'),expected,change:management}),
   z.strictObject({op:z.literal('publicFeed'),offset:z.int().nonnegative().max(1000000)}),
   z.strictObject({op:z.literal('activity'),expected,action:z.unknown(),publish:z.literal(true).optional()}),
@@ -73,6 +90,11 @@ export async function POST(request:Request){
   if(data instanceof Response)return data
   if(pilot && ['register','recover','login','password'].includes(data.op))return reply(403)
   try{
+    if(data.op==='publications'){
+      if(!pilot)return reply(404)
+      const result=await guestClient().rpc('wm_publications',{section_key:data.section,skip_rows:data.offset})
+      return result.error?reply(503):reply(200,{rows:result.data})
+    }
     if(data.op==='publicFeed'){
       if(!pilot)return reply(404)
       return await activity(guestClient(),'',{kind:'feed',offset:data.offset},reply)
@@ -107,6 +129,12 @@ export async function POST(request:Request){
     }
     const user=await identity(db)
     if(!user || data.expected!==user.uid)return reply(401)
+    if(data.op==='editor'){
+      if(!pilot)return reply(404)
+      const result=await db.rpc('wm_editor_desk',{command:data.command})
+      if(result.error)return reply(result.error.code==='42501'?403:result.error.code==='40001'?409:400)
+      return reply(200,result.data)
+    }
     if(data.op==='pilot'){
       if(!pilot)return reply(404)
       const change=data.change

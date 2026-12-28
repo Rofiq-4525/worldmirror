@@ -955,6 +955,7 @@ async function account(signup=false,next='account'){
  const notice=remote?(activity?scope+' · Notes, reading and course progress sync across devices. Check the audience before posting. Photos stay in this browser.':scope+' · Text notes sync across devices.'):cloud()?'':storage?'Accounts, photos and notes are stored in this browser only. Clearing browser data removes them. Use a separate test password.':'Storage is disabled. Your data will be lost when you close this page.'
  if(me)return shell.account.profile(accountHost('My account'),{
   name:me.displayName||me.email,email:me.email,notice,
+  editorOwner:wmData.pilot?owner:undefined,
   manage:wmData.pilot?async change=>(await remote('pilot',{expected:owner,change})).panel:undefined,
   district:regionName(region(myDistrict))||'Select',count:bn(count),signOut
  })

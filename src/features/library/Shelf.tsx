@@ -1,3 +1,4 @@
+import {usePublications} from '../editorial/Publication'
 import {CatalogSearch} from '../../components/CatalogSearch'
 import {useState} from 'react'
 import {Button} from '../../components/Controls'
@@ -24,6 +25,7 @@ type Props = GridProps & {
 export function Shelf({books,reading,initial,remember,normalize,open}:Props) {
   const [filters,setFilters] = useState(initial)
   const {kind,tab,query,choice} = filters
+  const releases=usePublications('library')(doc=>!kind&&tab!==4&&!choice&&normalize([doc.title,doc.byline,doc.topic].join(' ')).includes(normalize(query)))
   const {choices,visible,resume,heading,featured} = results(books,reading,filters,normalize)
   function change(patch:Partial<Filters>,reset=false) {
     const next = {...filters,...(reset?{query:'',choice:''}:{}),...patch}
@@ -58,7 +60,8 @@ export function Shelf({books,reading,initial,remember,normalize,open}:Props) {
         </Button>)}
       </>}
       <h2>{heading}</h2>
-      {!visible.length ? <div className="wnEmpty">
+      {releases.view}
+      {!visible.length ? releases.has?null: <div className="wnEmpty">
         {!books.length?'No books published yet.':tab===4?'Open a title and tap Save to keep it here.':'No matching titles.'}
       </div> : featured ? <>
         <Grid books={visible.slice(0,3)} open={open} />

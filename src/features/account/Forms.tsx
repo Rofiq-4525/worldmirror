@@ -16,6 +16,7 @@ export type AccessProps={
   authenticate:(credentials:Credentials)=>Promise<void>
 }
 export type ProfileProps={
+  editorOwner?:string
   manage?:Manage
   name:string,email:string,notice:string,district:string,count:string
   signOut:()=>Promise<void>
@@ -107,13 +108,13 @@ export function Access({signup,pilot,prompt,reset,recover,google,notice,toggle,b
   </form>
 }
 
-export function Profile({name,email,notice,district,count,signOut,manage}:ProfileProps) {
+export function Profile({name,email,notice,district,count,signOut,manage,editorOwner}:ProfileProps) {
   const {pending,error,run}=useAction()
   return <section className="panel">
     <h3>{name}</h3><p>{email}</p><p>{notice}</p>
     <button className="row" data-nav="district">{`My district · ${district}`}</button>
     <button className="row" data-nav="book">{`Diary · ${count} notes`}</button>
-    {manage&&<MemberPanel manage={manage}/>}
+    {manage&&<MemberPanel manage={manage} expected={editorOwner}/>}
     <button id="out" className="light" disabled={pending} onClick={()=>run(signOut)}>Sign out</button>
     {error && <p className="warn" role="alert">{error}</p>}
   </section>

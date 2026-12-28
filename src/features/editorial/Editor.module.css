@@ -1,0 +1,14 @@
+.desk,.entry{color:var(--ink);text-align:left;overflow-wrap:anywhere;margin:16px 0}
+.desk summary,.entry summary{cursor:pointer;font-weight:600;padding:10px 0}
+.desk form,.row{display:grid;gap:10px;margin:12px 0;min-width:0}
+.desk label{display:grid;gap:4px;font-weight:500}
+.desk :is(input,textarea,select){box-sizing:border-box;font:inherit;width:100%;min-width:0;padding:10px;border:1px solid #bbcfc8;border-radius:10px;background:white;color:var(--ink)}
+.desk textarea{resize:vertical;min-height:160px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.actions button{flex:1 1 auto;min-height:42px;width:auto;padding:8px 12px;font-size:14px}
+.entry,.row{padding:14px;border:1px solid #dbe6e1;border-radius:14px;background:white}
+.entry small,.desk small{color:var(--ink-soft);display:block;font-size:13px;font-weight:400;line-height:1.6}
+.entry img{display:block;max-height:300px;max-width:100%;margin:10px auto;object-fit:contain}
+.entry h3{font-size:19px;margin:4px 0;line-height:1.5}
+.entry p{white-space:pre-wrap;line-height:1.8;text-align:left;margin:10px 0}
+.entry a{color:var(--primary);text-decoration:underline}

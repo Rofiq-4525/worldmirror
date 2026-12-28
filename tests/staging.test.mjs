@@ -290,3 +290,28 @@ test('member changes require pilot mode, matching session and a validated action
   }
   assert.deepEqual(await (await post(request)).json(),{panel:{members:[]}})
 })
+
+test('editor commands require matching identity and cannot choose an agent or bypass approval',async()=>{
+  const {session,db,post}=fixture()
+  const command={action:'publish',id:crypto.randomUUID(),version:3}
+  const send=command=>post({op:'editor',expected,command})
+  assert.equal((await send(command)).status,404)
+  session.pilot=true
+  assert.equal((await send({...command,actor:'owner'})).status,400)
+  assert.equal((await post({op:'editor',expected:crypto.randomUUID(),command})).status,401)
+  db.rpc=async(name,args)=>{
+    assert.equal(name,'wm_editor_desk')
+    assert.deepEqual(args.command,command)
+    return {error:{code:'42501'}}
+  }
+  assert.equal((await send(command)).status,403)
+  db.rpc=async()=>({error:{code:'40001'}})
+  assert.equal((await send(command)).status,409)
+  session.guestClient=()=>({rpc:async(name,args)=>{
+    assert.equal(name,'wm_publications')
+    assert.equal(args.section_key,'courses')
+    return {data:[]}
+  }})
+  const list=await post({op:'publications',section:'courses',offset:0})
+  assert.deepEqual(await list.json(),{rows:[]})
+})

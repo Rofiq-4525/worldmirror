@@ -1,3 +1,4 @@
+import {usePublications} from '../editorial/Publication'
 import {useState,type CSSProperties} from 'react'
 import {Button} from '../../components/Controls'
 import {CatalogSearch} from '../../components/CatalogSearch'
@@ -41,6 +42,7 @@ export function Catalog({courses,route,records,filters,remember,open}:Props) {
     window.scrollTo(0,0)
   }
   const term = normalize(query)
+  const releases=usePublications('courses')(doc=>!quiz&&tab===0&&normalize(doc.title+' '+(doc.topic||'')).includes(term))
   const visible = courses.filter(({index,title,category})=>{
     const state = records[index]
     if (tab===1 && !state?.started && !(quiz && state?.score!=null)) return false
@@ -78,11 +80,12 @@ export function Catalog({courses,route,records,filters,remember,open}:Props) {
           {active.title} <span>{'Lesson '+(records[active.index].page+1)+' →'}</span>
         </Button>
       </>}
+      {releases.view}
       {visible.length ? <>
         <h2>{query?'Search results':tab?tabs[tab]:quiz?'Practice Quizzes':'Featured Course'}</h2>
         {featured && <><div className={css('csHero')}>{tile(visible[0])}</div><h2>More Courses</h2></>}
         <div className={css('csGrid')}>{visible.slice(featured?1:0).map(tile)}</div>
-      </> : <div className="wnEmpty">
+      </> : releases.has?null:<div className="wnEmpty">
         {!courses.length?'No courses published yet.':query?'No matching courses.':tab===1?'Start a lesson to see it here.':'Save a course to find it here.'}
         <br /><Button data-tab="0" onClick={()=>select(0)}>Explore courses</Button>
       </div>}
