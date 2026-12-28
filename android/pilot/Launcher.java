@@ -8,6 +8,8 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.widget.Toast;
+import android.view.WindowManager;
+import androidx.browser.trusted.TrustedWebActivityDisplayMode;
 import androidx.browser.customtabs.CustomTabsClient;
 import androidx.browser.customtabs.CustomTabsServiceConnection;
 import androidx.browser.customtabs.CustomTabsSession;
@@ -25,7 +27,11 @@ public final class Launcher extends Activity {
                 client.warmup(0);
                 CustomTabsSession session = client.newSession(null);
                 if (session == null) { fallback(); return; }
-                new TrustedWebActivityIntentBuilder(HOME).build(session).launchTrustedWebActivity(Launcher.this);
+                // Hide system bars again after a swipe, keeping controls clear of the camera cutout.
+                new TrustedWebActivityIntentBuilder(HOME)
+                    .setDisplayMode(new TrustedWebActivityDisplayMode.ImmersiveMode(
+                        true, WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER))
+                    .build(session).launchTrustedWebActivity(Launcher.this);
                 finish();
             } catch (RuntimeException error) { fallback(); }
         }

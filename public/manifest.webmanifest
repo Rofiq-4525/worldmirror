@@ -4,7 +4,7 @@
   "short_name": "WorldMirror",
   "start_url": "/",
   "scope": "/",
-  "display": "standalone",
+  "display": "fullscreen",
   "background_color": "#ffffff",
   "theme_color": "#073370",
   "icons": [
