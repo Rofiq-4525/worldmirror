@@ -8,6 +8,7 @@ export type AccessProps={
   recover?:(email:string)=>Promise<void>
   notice:string
   toggle:()=>void
+  backToLogin?:()=>void
   authenticate:(credentials:Credentials)=>Promise<void>
 }
 export type ProfileProps={
@@ -37,11 +38,11 @@ function useAction() {
   return {pending,error,run}
 }
 
-export function Access({signup,reset,recover,notice,toggle,authenticate}:AccessProps) {
+export function Access({signup,reset,recover,notice,toggle,backToLogin,authenticate}:AccessProps) {
   const {pending,error,run}=useAction()
   const [forgot,setForgot]=useState(false)
   const [sent,setSent]=useState(false)
-  if(sent)return <section className="panel" role="status">Check your email and open the link in this browser. <button type="button" onClick={toggle}>Back</button></section>
+  if(sent)return <section className="panel" role="status">Check your email and open the link in this browser. <button type="button" onClick={backToLogin??toggle}>Back</button></section>
   function submit(event:FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const data=new FormData(event.currentTarget)

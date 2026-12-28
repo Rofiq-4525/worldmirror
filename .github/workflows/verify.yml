@@ -1,0 +1,43 @@
+name: WorldMirror checks
+on:
+  push:
+    branches: [develop]
+  pull_request:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      EDGE_PATH: /usr/bin/google-chrome
+      WM_MOCK_MEDIA: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run build
+      - name: API and account checks
+        if: github.event_name != 'workflow_dispatch'
+        run: |
+          npm run pretest
+          node --test tests/*.test.mjs
+          node tests/staging-browser.cjs
+      - name: Full regression suite on request
+        if: github.event_name == 'workflow_dispatch'
+        run: npm test

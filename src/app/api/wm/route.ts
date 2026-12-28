@@ -1,6 +1,6 @@
 import {z} from 'zod'
 import {client,enabled,headers,identity,site} from '../../../server/session'
-import type {NewNote,Note} from '../../../server/schema'
+import type {NewNote} from '../../../server/schema'
 
 const email=z.email().max(254)
 const password=z.string().min(10).max(128)
@@ -14,12 +14,40 @@ const command=z.discriminatedUnion('op',[
   z.strictObject({op:z.literal('recover'),email}),
   z.strictObject({op:z.literal('password'),expected,password}),
   z.strictObject({op:z.literal('logout'),expected}),
-  z.strictObject({op:z.literal('list'),expected}),
+  z.strictObject({op:z.literal('count'),expected}),
+  z.strictObject({op:z.literal('list'),expected,after:z.strictObject({date:note.date,id:z.uuid()}).optional()}),
   z.strictObject({op:z.literal('create'),expected,...note}),
   z.strictObject({op:z.literal('update'),...match,...note}),
   z.strictObject({op:z.literal('delete'),...match})
 ])
 const reply=(status:number,value:unknown={})=>Response.json(value,{status,headers})
+const maxBytes=90000
+const pageSize=40
+
+// The header is only an early exit. Enforce the byte budget on the stream itself.
+async function readCommand(request:Request){
+  if(Number(request.headers.get('content-length'))>maxBytes)return reply(413)
+  if(!request.body)return reply(400)
+  const reader=request.body.getReader()
+  const bytes=new Uint8Array(maxBytes)
+  let size=0
+  try{
+    for(;;){
+      const {value,done}=await reader.read()
+      if(done)break
+      if(value.byteLength>maxBytes-size){
+        void reader.cancel().catch(()=>{})
+        return reply(413)
+      }
+      bytes.set(value,size)
+      size+=value.byteLength
+    }
+    const json=new TextDecoder('utf-8',{fatal:true}).decode(bytes.subarray(0,size))
+    const input=command.safeParse(JSON.parse(json))
+    return input.success?input.data:reply(400)
+  }catch{return reply(400)}
+  finally{reader.releaseLock()}
+}
 
 export async function GET(){
   if(!enabled)return reply(404)
@@ -30,11 +58,9 @@ export async function GET(){
 export async function POST(request:Request){
   if(!enabled)return reply(404)
   if(request.headers.get('origin')!==site || new URL(request.url).origin!==site)return reply(403)
-  if(request.headers.get('content-type')?.split(';')[0]!=='application/json')return reply(415)
-  if(Number(request.headers.get('content-length'))>90000)return reply(413)
-  const input=command.safeParse(await request.json().catch(()=>null))
-  if(!input.success)return reply(400)
-  const data=input.data
+  if(request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')return reply(415)
+  const data=await readCommand(request)
+  if(data instanceof Response)return data
   try{
     const db=await client()
     const callback=site+'/auth/callback'
@@ -63,15 +89,25 @@ export async function POST(request:Request){
     }
     const table=db.from('wm_notes')
     const fields='id,place,date,body,version'
+    if(data.op==='count'){
+      const result=await table.select('id',{count:'exact',head:true}).eq('owner_id',user.uid)
+      if(result.error || result.count===null)return reply(503)
+      return reply(200,{count:result.count})
+    }
     if(data.op==='list'){
-      const notes:Omit<Note,'owner_id'>[]=[]
-      for(;;){
-        const page=await db.from('wm_notes').select(fields).eq('owner_id',user.uid)
-          .order('date',{ascending:false}).order('id').range(notes.length,notes.length+199)
-        if(page.error)throw page.error
-        notes.push(...page.data)
-        if(page.data.length<200)return reply(200,{notes})
+      const query=table.select(fields).eq('owner_id',user.uid)
+        .order('date',{ascending:false}).order('id',{ascending:true})
+      // A validated date and UUID give a stable position even when dates repeat.
+      if(data.after){
+        const {date,id}=data.after
+        query.or(`date.lt.${date},and(date.eq.${date},id.gt.${id})`)
       }
+      const page=await query.limit(pageSize+1)
+      if(page.error)throw page.error
+      const notes=page.data.slice(0,pageSize)
+      const last=notes.at(-1)
+      const next=last&&page.data.length>pageSize?{date:last.date,id:last.id}:null
+      return reply(200,{notes,next})
     }
     if(data.op==='create'){
       const row:NewNote={owner_id:user.uid,place:data.place,date:data.date,body:data.body}

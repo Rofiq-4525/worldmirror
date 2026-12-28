@@ -10,6 +10,9 @@ module.exports = function suite(label,test){
 const dist = path.resolve('out')
 assert(fs.existsSync(path.join(dist,'index.html')), 'Run npm run build before testing')
 const fixtures=new Map()
+// CI only checks UI behavior. Intercept registered media without contacting a CDN.
+const mockImages=process.env.WM_MOCK_MEDIA==='1'
+const registered=mockImages && new Set(Object.values(require('../data/media.json')))
 const assets=new Map()
 function asset(file){
   if(!assets.has(file))assets.set(file,fs.readFileSync(path.join(dist,file)))
@@ -94,9 +97,12 @@ async function run(){
       const filename=path.basename(new URL(p.request.url).pathname)
       const mime={'.jpg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.png':'image/png'}[path.extname(filename)]
       assert(mime && /^[a-zA-Z0-9_-]+[.][a-z0-9]+$/.test(filename),filename)
-      const body=assetOffline(filename)
+      if(mockImages)assert(registered.has(p.request.url),'Unregistered media')
+      const body=mockImages
+        ?Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60"><rect width="120" height="60" fill="#abc"/></svg>').toString('base64')
+        :assetOffline(filename)
       await send('Fetch.fulfillRequest',{requestId:p.requestId,responseCode:200,body,
-        responseHeaders:[{name:'Content-Type',value:mime},{name:'Access-Control-Allow-Origin',value:'*'}]})
+        responseHeaders:[{name:'Content-Type',value:mockImages?'image/svg+xml':mime},{name:'Access-Control-Allow-Origin',value:'*'}]})
     }
     if(method==='Network.requestWillBeSent' && !['GET','HEAD'].includes(p.request.method))requests++
     if(method==='Network.responseReceived'){
@@ -114,8 +120,8 @@ async function run(){
   function assetOffline(filename){
     return fs.readFileSync(path.join(process.env.WM_MEDIA_DIR,filename)).toString('base64')
   }
-  if(process.env.WM_MEDIA_DIR){
-    console.log('Using local media fixtures')
+  if(process.env.WM_MEDIA_DIR || mockImages){
+    console.log(mockImages?'Using simulated CI images':'Using local media fixtures')
     await send('Fetch.enable',{patterns:[{urlPattern:'https://res.cloudinary.com/*'}]})
   }
   const open=async route=>{
@@ -134,8 +140,8 @@ const deadline=setTimeout(()=>{edge?.kill();process.exit(2)},240000)
 run().then(()=>console.log('PASS')).catch(error=>{console.error(error);process.exitCode=1}).finally(async()=>{
   console.log({statuses,events,requests})
   fs.writeFileSync(path.join(out,'network.json'),JSON.stringify({statuses,events,requests}))
-  if(socket?.readyState===1)await send('Browser.close').catch(()=>{})
-  socket?.close();edge?.kill();server.close();clearTimeout(deadline)
+  if(socket?.readyState===1)await Promise.race([send('Browser.close').catch(()=>{}),wait(1000)])
+  socket?.close();edge?.kill();server.close();server.closeAllConnections();clearTimeout(deadline)
 })
 
 }

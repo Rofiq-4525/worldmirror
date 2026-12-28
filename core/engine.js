@@ -12,7 +12,18 @@ function reloadAccount(path){
  history.replaceState(null,'','#/'+path)
  location.reload()
 }
-if(channel)channel.onmessage=()=>{history.replaceState(null,'','#/');document.documentElement.style.visibility='hidden';location.reload()}
+// A callback or an account refresh can notify another tab for the same user.
+// Keep its editor mounted unless the server session actually changed.
+if(channel)channel.onmessage=async event=>{
+ if(event.data!=='changed')return
+ try{
+  const {user}=await remote()
+  if(user?.uid===me?.uid)return
+ }catch{ /* Reload to re-establish the session before showing private content. */ }
+ document.documentElement.style.visibility='hidden'
+ history.replaceState(null,'','#/')
+ location.reload()
+}
 if(remote)window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()})
 
 // ---------------------------------------------------------------------------
@@ -814,15 +825,22 @@ async function authenticate(signup,next,{email,password,displayName}){
  else navigate('#/'+next)
 }
 async function account(signup=false,next='account'){
- if(remote&&me&&!await refreshNotes())return
+ let count=notes.length
+ if(remote&&me){
+  const serial=epochNav,owner=uid()
+  try{count=(await remote('count',{expected:owner})).count}
+  catch{return notesUnavailable(serial,owner)}
+  if(serial!==epochNav||owner!==uid())return
+ }
  const notice=remote?'Staging · Text notes sync across devices. Other preferences stay in this browser.':cloud()?'':storage?'Accounts, photos and notes are stored in this browser only. Clearing browser data removes them. Use a separate test password.':'Storage is disabled. Your data will be lost when you close this page.'
  if(me)return shell.account.profile(accountHost('My account'),{
   name:me.displayName||me.email,email:me.email,notice,
-  district:regionName(region(myDistrict))||'Select',count:bn(notes.length),signOut
+  district:regionName(region(myDistrict))||'Select',count:bn(count),signOut
  })
  shell.account.access(accountHost(signup?'Create account':'Sign in'),{
   signup,notice,recover:remote?email=>remote('recover',{email}):undefined,
   toggle(){shell.account.clear();account(!signup,next)},
+  backToLogin(){shell.account.clear();account(false,next)},
   authenticate:credentials=>authenticate(signup,next,credentials)
  })
 }
@@ -852,14 +870,27 @@ function noteStore(){
   if(owner===uid())notes=list
  }
 }
+function notesUnavailable(serial,owner){
+ if(serial===epochNav&&owner===uid())page('Notes unavailable',{message:'Check your connection.',retry:()=>renderRoute()})
+}
 async function refreshNotes(){
  const serial=epochNav,owner=uid()
  let latest
  try{
-  latest=remote?(await remote('list',{expected:owner})).notes:cloud()?notes:await vault.personal('notes',owner)
+  if(remote){
+   latest=[]
+   let after
+   do{
+    const result=await remote('list',{expected:owner,after})
+    if(serial!==epochNav||uid()!==owner)return false
+    if(result.next&&result.next.id===after?.id)throw Error('Invalid note cursor')
+    latest.push(...result.notes)
+    after=result.next
+   }while(after)
+  }else latest=cloud()?notes:await vault.personal('notes',owner)
  }catch(error){
   if(!remote)throw error
-  if(serial===epochNav&&owner===uid())page('Notes unavailable',{message:'Check your connection.',retry:()=>renderRoute()})
+  notesUnavailable(serial,owner)
   return false
  }
  if(serial!==epochNav||uid()!==owner)return false
@@ -875,6 +906,9 @@ async function write(id){
  if(!me)return account(false,'write/'+(id||''))
  if(!await refreshNotes())return
  const note=notes.find(x=>x.id===id)
+ if(remote&&!note&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id)){
+  return page('Notes unavailable',{message:'This note is no longer available.',path:'book',label:'Diary'})
+ }
  const area=region(id)||(id?.startsWith('geo-')&&atlas.has(id.slice(4))?{name_bn:atlas.get(id.slice(4)).label}:region(myDistrict))
  shell.notebook.edit(notebookHost(note?'Edit note':'New note'),{
   note,place:area?.name_bn||'',save:noteStore(),textOnly:!!remote,requiresUpload:()=>cloud(),

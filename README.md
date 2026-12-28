@@ -1,4 +1,4 @@
-# WorldMirror · Batch 2
+# WorldMirror · Batch 3
 
 এই কপিতে Next.js App Router, React ও TypeScript strict দিয়ে অ্যাপ চালু হয়। Home, Atlas, এলাকার পেজ, World News, Community, Library, Courses, Quiz, Notebook, Account, My District, Search ও Admin React-এ চলে। পুরোনো ইঞ্জিন রাউটিং, ব্রাউজারের ইতিহাস, ডেমো সেশন ও ডেটা সংরক্ষণ চালায়। এই সংস্করণ ডেমো পরীক্ষার জন্য।
 

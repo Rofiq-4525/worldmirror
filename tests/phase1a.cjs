@@ -45,7 +45,13 @@ require('./browser.cjs')('1A', async ({open,send,ev,click,until,go,shot,wait,fai
   const signup="document.querySelector('#switch').click();document.querySelector('[name=nick]').value='Hasan';"+login
   await ev(signup)
   await until('!!document.querySelector("#out")')
-  await click('#out');await wait(400);await go('account');await ev(login)
+  async function signOutToLogin(){
+    await click('#out')
+    await until('location.hash==="#/" && !!document.querySelector("#planet")')
+    await go('account')
+    await until('!!document.querySelector("#switch")')
+  }
+  await signOutToLogin();await ev(login)
   await until('!!document.querySelector("#out")')
   for(const district of ['dist-30','wb-district-alipurduar']){
     await go('district')
@@ -85,7 +91,7 @@ require('./browser.cjs')('1A', async ({open,send,ev,click,until,go,shot,wait,fai
   await click('#app [data-nav^="write/"]');await wait(400)
   await ev("document.querySelector('#body').value='synthetic-edited'")
   await click('#save');await until('document.querySelector("#app article")?.innerText.includes("synthetic-edited")')
-  await go('account');await click('#out');await wait(450);await go('account')
+  await go('account');await signOutToLogin()
   await ev(signup.replace('first@','second@'));await until('!!document.querySelector("#out")')
   await go('book')
   assert(await ev('document.body.innerText.includes("Write your first") && !document.querySelector("#app article")'))

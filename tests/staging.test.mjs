@@ -7,7 +7,15 @@ import ts from 'typescript'
 const site='https://preview.example.test'
 const expected=crypto.randomUUID()
 const note={place:'Fixture',date:'2026-12-28',body:'Example'}
-function fixture(){
+function load(path,session){
+  const source=readFileSync(path,'utf8')
+  const {outputText}=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}})
+  const handlers={}
+  const require=createRequire(import.meta.url)
+  Function('require','exports',outputText)(name=>name.endsWith('/session')?session:require(name),handlers)
+  return handlers
+}
+function fixture(rows=[]){
   const calls=[]
   const db={
     auth:{signInWithPassword:async()=>({error:null}),signOut:async()=>({error:null})},
@@ -18,22 +26,25 @@ function fixture(){
         update(row){calls.push(row);return this},
         delete(){return this},
         eq(key,value){calls.push([key,value]);return this},
-        select(){return this},
+        select(fields,options){
+          if(options?.head)calls.push([fields,options])
+          return this
+        },
+        count:rows.length,
+        order(field,options){calls.push([field,options.ascending]);return this},
+        or(filter){calls.push(filter);return this},
+        limit(n){calls.push(n);return {data:rows.slice(0,n)}},
         single(){return {data:{...note,id:crypto.randomUUID(),version:1}}},
         maybeSingle(){return {data:null}}
       }
     }
   }
   const session={client:async()=>db,enabled:true,headers:{},site,identity:async()=>({uid:expected})}
-  const source=readFileSync('src/app/api/wm/route.ts','utf8')
-  const {outputText}=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}})
-  const handlers={}
-  const require=createRequire(import.meta.url)
-  Function('require','exports',outputText)(name=>name.endsWith('/session')?session:require(name),handlers)
+  const handlers=load('src/app/api/wm/route.ts',session)
   const post=(body,origin=site)=>handlers.POST(new Request(site+'/api/wm',{
     method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify(body)
   }))
-  return {session,post,calls}
+  return {session,post,calls,handlers,db}
 }
 
 test('reject foreign origins, invalid dates, owner injection, photos and account changes',async()=>{
@@ -56,4 +67,72 @@ test('derive owner and require both owner and version for edits and deletion',as
     assert.equal((await post({op,expected,id,version:2,...op==='update'?note:{}})).status,409)
     assert.deepEqual(calls.slice(-3),[['owner_id',expected],['id',id],['version',2]])
   }
+})
+
+test('bound streamed JSON by actual bytes, including split Bengali text',async()=>{
+  const {handlers,session,calls}=fixture()
+  const request=(chunks,headers={})=>new Request(site+'/api/wm',{
+    method:'POST',headers:{origin:site,'content-type':'application/json',...headers},
+    body:new ReadableStream({start(controller){
+      for(const chunk of chunks)controller.enqueue(chunk)
+      controller.close()
+    }}),duplex:'half'
+  })
+  const raw=Buffer.from(JSON.stringify({op:'create',expected,...note,body:'বাংলা'}))
+  const split=raw.indexOf('বা')+1
+  const chunks=[raw.subarray(0,split),raw.subarray(split),Buffer.alloc(90000-raw.length,32)]
+  assert.equal((await handlers.POST(request(chunks))).status,201)
+  assert.equal(calls[0].body,'বাংলা')
+  let opened=false
+  session.client=()=>{opened=true;throw Error()}
+  for(const headers of [{},{'content-length':'3'}]){
+    assert.equal((await handlers.POST(request([...chunks,Buffer.from(' ')],headers))).status,413)
+  }
+  assert.equal((await handlers.POST(request([raw],{'content-length':'90001'}))).status,413)
+  assert.equal((await handlers.POST(request([raw],{'content-type':'text/plain'}))).status,415)
+  const malformed=Buffer.from(raw)
+  malformed[split]=255
+  for(const data of [malformed,Buffer.from('{'),Buffer.alloc(0)])
+    assert.equal((await handlers.POST(request([data]))).status,400)
+  assert.equal(opened,false)
+})
+
+test('profile reads a count only, diary reads bounded pages ordered by date and id',async()=>{
+  const rows=Array.from({length:41},()=>({...note,id:crypto.randomUUID(),version:1})).sort((a,b)=>a.id.localeCompare(b.id))
+  const {post,calls}=fixture(rows)
+  assert.deepEqual(await (await post({op:'count',expected})).json(),{count:41})
+  assert.deepEqual(calls.splice(0),[['id',{count:'exact',head:true}],['owner_id',expected]])
+  const first=await (await post({op:'list',expected})).json()
+  const after={date:note.date,id:rows[39].id}
+  assert.deepEqual(first,{notes:rows.slice(0,40),next:after})
+  assert.deepEqual(calls,[['owner_id',expected],['date',false],['id',true],41])
+  const last=fixture(rows.slice(40))
+  assert.deepEqual(await (await last.post({op:'list',expected,after})).json(),{notes:rows.slice(40),next:null})
+  assert.equal(last.calls[3],'date.lt.'+after.date+',and(date.eq.'+after.date+',id.gt.'+after.id+')')
+  for(const invalid of [{...after,id:'bad'},{...after,date:'2026-02-29'},{...after,owner_id:expected}])
+    assert.equal((await post({op:'list',expected,after:invalid})).status,400)
+  for(const op of ['count','list'])
+    assert.equal((await post({op,expected:crypto.randomUUID()})).status,401)
+})
+
+test('callbacks stay on staging and only valid exchanges start recovery',async()=>{
+  const {session,db}=fixture()
+  let exchanges=0
+  db.auth.exchangeCodeForSession=async code=>{exchanges++;return {error:code!=='fixture'}}
+  const {GET}=load('src/app/auth/callback/route.ts',session)
+  for(const [url,route] of [
+    [site+'/auth/callback','expired'],
+    ['https://other.example.test/auth/callback?code=fixture','expired'],
+    [site+'/auth/callback?code=old&flow=reset','expired'],
+    [site+'/auth/callback?code=fixture&flow=reset','reset'],
+    [site+'/auth/callback?code=fixture&next=https://other.example.test','account']
+  ]){
+    const result=await GET(new Request(url))
+    assert.equal(result.status,303)
+    assert.equal(result.headers.get('location'),site+'/#/'+route)
+  }
+  assert.equal(exchanges,3)
+  session.enabled=false
+  assert.equal((await GET(new Request(site+'/auth/callback?code=fixture'))).status,404)
+  assert.equal(exchanges,3)
 })
