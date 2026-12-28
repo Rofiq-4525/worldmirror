@@ -273,10 +273,11 @@ test('pilot refuses password flows before contacting auth and checks membership 
 
 test('member changes require pilot mode, matching session and a validated action',async()=>{
   const {session,db,post}=fixture()
-  const change={action:'allow',address:'guest@example.invalid'}
+  const change={action:'pause',address:'guest@example.invalid'}
   const request={op:'pilot',expected,change}
   assert.equal((await post(request)).status,404)
   session.pilot=true
+  for(const action of ['allow','cancel'])assert.equal((await post({...request,change:{...change,action}})).status,400)
   assert.equal((await post({...request,expected:crypto.randomUUID()})).status,401)
   assert.equal((await post({...request,change:{...change,action:'grantAdmin'}})).status,400)
   assert.equal((await post({...request,change:{...change,address:'invalid'}})).status,400)

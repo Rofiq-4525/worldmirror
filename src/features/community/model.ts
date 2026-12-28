@@ -10,6 +10,8 @@ export type Data = {
   profile?: PersonalProfile
 }
 export type Route = {
+  publicCommunity?:boolean
+  guest?:boolean
   service?:CommunityService
   cmPeople: [string,string,string,string][]
   cmSeed: Post[]

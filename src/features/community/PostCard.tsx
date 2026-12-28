@@ -28,6 +28,8 @@ export function PostCard({item,profile=false,full=false}:{item:Post,profile?:boo
     {full ? content : <Button className="cmRead" data-act="read" onClick={()=>read(id)}>
       {content}{title && <span>Read article →</span>}
     </Button>}
+    {route.guest&&full&&data.comments[id]?.map((text,i)=>
+      <p key={i}><b>{route.service?.labels[id]?.[i]??'Member'}</b><br/><Lines text={text}/></p>)}
     <footer>
       <Button data-act="like" aria-pressed={liked} onClick={()=>save({likes:toggle(data.likes,id)})}>
         <Icon name="like" on={liked} />{liked?'Liked':'Like'}

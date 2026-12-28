@@ -14,3 +14,9 @@
 .members form,.members>div{display:grid;gap:8px;margin:12px 0}
 .members input{width:100%;min-width:0}
 .members button{min-height:42px}
+.invite{border:0;border-radius:var(--dialog-radius);width:min(90vw,360px);padding:0;color:var(--ink);background:white;text-align:center}
+.invite::backdrop{background:rgba(18,30,39,.44)}
+.invite section{padding:26px 22px 16px}
+.invite h2{font-size:21px;margin:0}
+.invite p{font-size:15px;margin:10px 0 20px;color:var(--ink-soft)}
+.dismiss{border:0;background:transparent;color:var(--primary);min-height:44px;cursor:pointer;font:inherit}

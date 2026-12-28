@@ -1,6 +1,6 @@
 import {activity} from '../../../server/activity'
 import {z} from 'zod'
-import {authOrigin,client,enabled,googleEnabled,headers,identity,pilot,site} from '../../../server/session'
+import {authOrigin,client,enabled,googleEnabled,guestClient,headers,identity,pilot,site} from '../../../server/session'
 import type {NewNote} from '../../../server/schema'
 
 const email=z.email().max(254)
@@ -11,11 +11,12 @@ const note={place:z.string().trim().min(1).max(150),date:z.iso.date().min(10).re
   body:z.string().min(1).max(12000).refine(s=>!!s.trim())}
 const management=z.discriminatedUnion('action',[
   z.strictObject({action:z.literal('list')}),
-  z.strictObject({action:z.enum(['allow','cancel','pause','resume']),address:email})
+  z.strictObject({action:z.enum(['pause','resume']),address:email})
 ])
 const command=z.discriminatedUnion('op',[
   z.strictObject({op:z.literal('pilot'),expected,change:management}),
-  z.strictObject({op:z.literal('activity'),expected,action:z.unknown()}),
+  z.strictObject({op:z.literal('publicFeed'),offset:z.int().nonnegative().max(1000000)}),
+  z.strictObject({op:z.literal('activity'),expected,action:z.unknown(),publish:z.literal(true).optional()}),
   z.strictObject({op:z.literal('googleStatus')}),
   z.strictObject({op:z.literal('google')}),
   z.strictObject({op:z.literal('register'),email,password,displayName:z.string().trim().min(1).max(60)}),
@@ -72,6 +73,10 @@ export async function POST(request:Request){
   if(data instanceof Response)return data
   if(pilot && ['register','recover','login','password'].includes(data.op))return reply(403)
   try{
+    if(data.op==='publicFeed'){
+      if(!pilot)return reply(404)
+      return await activity(guestClient(),'',{kind:'feed',offset:data.offset},reply)
+    }
     if(data.op==='googleStatus')return reply(200,{available:await googleEnabled()})
     if(data.op==='google' && !await googleEnabled())return reply(503)
     const db=await client()
@@ -111,7 +116,7 @@ export async function POST(request:Request){
       if(result.error)return reply(result.error.code==='42501'?403:400)
       return reply(200,{panel:result.data})
     }
-    if(data.op==='activity')return await activity(db,user.uid,data.action,reply)
+    if(data.op==='activity')return await activity(db,user.uid,data.action,reply,pilot&&data.publish===true)
     if(data.op==='logout'){
       const {error}=await db.auth.signOut({scope:'local'})
       return reply(error?503:200)

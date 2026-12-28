@@ -1,13 +1,12 @@
 import {useEffect,useState} from 'react'
 import styles from './Account.module.css'
 
-type Change={action:'list'}|{action:'allow'|'pause'|'resume'|'cancel',address:string}
-type Panel={savedAt:string|null,members:{email:string,state:'Pending'|'Expired'|'Active'|'Paused'}[]}
+type Change={action:'list'}|{action:'pause'|'resume',address:string}
+type Panel={savedAt:string|null,members:{email:string,state:'Active'|'Paused'}[]}
 export type Manage=(change:Change)=>Promise<Panel|null>
 
 export function MemberPanel({manage}:{manage:Manage}){
   const [panel,setPanel]=useState<Panel|null>(null)
-  const [address,setAddress]=useState('')
   const [busy,setBusy]=useState(false)
   const [message,setMessage]=useState('')
   useEffect(()=>{
@@ -17,26 +16,20 @@ export function MemberPanel({manage}:{manage:Manage}){
     return ()=>{live=false}
   },[manage])
   if(!panel)return message?<p role="status">{message}</p>:null
-  const count=panel.members.filter(m=>m.state==='Active'||m.state==='Pending').length
+  const count=panel.members.filter(m=>m.state==='Active').length
   async function change(request:Change){
     if(busy)return
     setBusy(true)
     try{
       const next=await manage(request)
       setPanel(next)
-      if(request.action==='allow')setAddress('')
-      setMessage(request.action==='allow'?'Approved for 7 days. Share the sign-in link privately.':'Member settings updated.')
-    }catch{setMessage('Could not update. Check the email and reload the list.')}
+      setMessage('Member settings updated.')
+    }catch{setMessage('Could not update. Reload the list and try again.')}
     finally{setBusy(false)}
   }
   return <details className={styles.members}>
-    <summary>Manage members · {count}/20</summary>
-    <p>Approve a Google email for first sign-in within 7 days. No email is sent.</p>
-    <form onSubmit={event=>{event.preventDefault();void change({action:'allow',address:address.trim()})}}>
-      <label>Google email<input required type="email" maxLength={254} value={address}
-        onChange={event=>setAddress(event.target.value)} autoComplete="off"/></label>
-      <button className="solid" disabled={busy||count>=20}>Allow access</button>
-    </form>
+    <summary>Manage members · {count} active</summary>
+    <p>Anyone with a verified Google account can join.</p>
     <button type="button" onClick={async()=>{
       const link=location.origin+'/#/account'
       try{await navigator.clipboard.writeText(link);setMessage('Sign-in link copied.')}
@@ -44,12 +37,12 @@ export function MemberPanel({manage}:{manage:Manage}){
     }}>Copy sign-in link</button>
     <p role="status">{message}</p>
     {panel.members.map(({email,state})=>{
-      const action=state==='Active'?'pause':state==='Paused'?'resume':'cancel'
+      const action=state==='Active'?'pause':'resume'
       return <div key={email}>
         <span>{email} · {state}</span>
-        <button type="button" disabled={busy||(action==='resume'&&count>=20)}
+        <button type="button" disabled={busy}
           onClick={()=>void change({action,address:email})}>
-          {action==='pause'?'Pause':action==='resume'?'Resume':'Cancel invitation'}
+          {action==='pause'?'Pause':'Resume'}
         </button>
       </div>
     })}

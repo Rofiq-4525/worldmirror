@@ -12,9 +12,9 @@ export function createCommunity() {
   }
   return {
     clear,
-    reset(data:Data) {
+    reset(data:Data,explore=false) {
       clear()
-      session = {data,filters:{type:0,tab:0,topic:-1},groups:new Map(),origins:new Map()}
+      session = {data,filters:{type:0,tab:explore?1:0,topic:-1},groups:new Map(),origins:new Map()}
     },
     show(host:HTMLElement, route:Route) {
       const {id} = route

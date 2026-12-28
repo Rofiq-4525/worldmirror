@@ -46,7 +46,8 @@ const action=z.discriminatedUnion('kind',[
 type Reply=(status:number,value?:unknown)=>Response
 const kinds={community:['cmPeople','cmTopics','cmSeed'],reading:['cmPeople','wmBooks'],courses:['wmBooks','wmCourses']}
 
-export async function activity(db:Client,owner:string,raw:unknown,reply:Reply){
+export async function activity(db:Client,owner:string,raw:unknown,reply:Reply,publish=false){
+  const visibility=publish?{published:true}:{}
   const parsed=action.safeParse(raw)
   if(!parsed.success)return reply(400)
   const input=parsed.data
@@ -79,8 +80,8 @@ export async function activity(db:Client,owner:string,raw:unknown,reply:Reply){
   }
   if(input.kind==='post'||input.kind==='comment'){
     const result=input.kind==='post'
-      ?await db.from('wm_posts').insert({owner_id:owner,topic_id:input.topic,title:input.title,body:input.body}).select('id').single()
-      :await db.from('wm_comments').insert({owner_id:owner,body:input.body,
+      ?await db.from('wm_posts').insert({...visibility,owner_id:owner,topic_id:input.topic,title:input.title,body:input.body}).select('id').single()
+      :await db.from('wm_comments').insert({...visibility,owner_id:owner,body:input.body,
         [input.target.startsWith('post-')?'seed_id':'post_id']:input.target}).select('id').single()
     return result.error?reply(503):reply(201,{id:result.data.id})
   }
@@ -91,7 +92,7 @@ export async function activity(db:Client,owner:string,raw:unknown,reply:Reply){
     const saved=schemas[input.section].safeParse(input.payload)
     if(!saved.success)return reply(400)
     fields={payload:saved.data}
-  }else fields={nickname:input.nickname,bio:input.bio,interests:input.interests}
+  }else fields={...visibility,nickname:input.nickname,bio:input.bio,interests:input.interests}
   const result=await (input.version===0
     ?table.insert({...key,...fields})
     :table.update(fields).match(key).eq('version',input.version)).select('version').maybeSingle()

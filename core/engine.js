@@ -5,6 +5,40 @@ import {resolveLink,stableLink,courses,bindCatalog,convert} from './identity.js'
 export async function start(wmData,readData,shell){
 const vault=createStorage(local)
 const remote=wmData.remote
+const guest=()=>!!wmData.pilot&&!me
+function googleLogin(remember=false){
+ return {
+  available:async()=>(await remote('googleStatus')).available,
+  async start(){
+   const {url}=await remote('google')
+   try{
+    sessionStorage.removeItem('wm-return')
+    if(remember)sessionStorage.setItem('wm-return',JSON.stringify({hash:location.hash,time:Date.now()}))
+   }catch{}
+   return url
+  }
+ }
+}
+function invite(){shell.account.invite(googleLogin(true))}
+const memberActions=[
+ '[data-act="write"]','[data-act="comment"]','[data-act="edit"]','[data-act="topicFollow"]',
+ '[data-act="like"]','[data-act="save"]','[data-follow]','#wnFollow','#lbSave',
+ '[data-cs="save"]','[data-cs="complete"]','[data-answer]','[data-author="3"]',
+ '[data-nav="book"]','[data-nav="district"]','[data-nav="write"]'
+].join(',')
+function requireMember(event){
+ if(!guest()||!(event.target instanceof Element))return
+ if(event.type==='keydown'&&!['Enter',' '].includes(event.key))return
+ if(!event.target.closest(memberActions))return
+ event.preventDefault()
+ event.stopImmediatePropagation()
+ if(!event.repeat)invite()
+}
+if(wmData.pilot){
+ document.addEventListener('click',requireMember,true)
+ document.addEventListener('keydown',requireMember,true)
+ window.addEventListener('popstate',()=>document.getElementById('joinMirror')?.close())
+}
 const channel=remote && typeof BroadcastChannel!=='undefined'?new BroadcastChannel('wm-auth'):null
 function reloadAccount(path){
  channel?.postMessage('changed')
@@ -300,6 +334,7 @@ function showDialog(el){
 }
 upBtn.onclick=()=>scrollTo({top:0,behavior:smooth()})
 document.addEventListener('keydown',e=>{
+ if(document.getElementById('joinMirror'))return
  if(e.key==='Escape'&&overlay){e.preventDefault();closeLayer()}
 })
 window.addEventListener('popstate',e=>{
@@ -384,7 +419,17 @@ function worldNews(id){
  })
 }
 
-let activity,communityView
+let activity,communityView,publicFeed
+async function loadPublicFeed(){
+ const service=wmData.createActivity('',(_op,{action})=>{
+  if(action.kind!=='feed')throw Error('Sign in required')
+  return remote('publicFeed',{offset:action.offset})
+ },()=>{})
+ const result=await service.community(wmData.community,null,{})
+ result.data.authors=[]
+ communityView=result.view
+ shell.community.reset(result.data,true)
+}
 async function prepareActivity(section){
  await activity.ensure(section,async(raw,payload)=>{
   const catalog=await bindCatalog(raw)
@@ -406,6 +451,7 @@ async function prepareActivity(section){
  })
 }
 function storeActivity(section,value){
+ if(guest())return
  if(!activity)return vault.write(section,value)
  if(section==='courses'){
   value=Object.fromEntries(Object.entries(value).map(([id,p])=>[id,{...p,attempts:p.attempts?.slice(-25)}]))
@@ -421,7 +467,7 @@ function community(id){
   id='profile-'+member
  }
  const shown=shell.community.show(appRoot,{
-  ...wmData.community,...communityView,id,entryKey:entry.key,showDialog,
+  ...wmData.community,...communityView,id,publicCommunity:wmData.pilot,guest:guest(),entryKey:entry.key,showDialog,
   close:()=>closeLayer(),
   open(alias){
    const member=alias.startsWith('profile-')?Number(alias.slice(8)):-1
@@ -430,6 +476,7 @@ function community(id){
   },
   feed:()=>navigate('#/community'),
   save(value,patch){
+   if(guest())throw Error('Sign in required')
    if(!activity)return vault.write('community',value)
    if(patch.profile){
     const {photo,cover}=patch.profile
@@ -505,7 +552,14 @@ async function drawRoute() {
     }})
     return
   }
+  if(guest()&&route==='community'){
+    const serial=epochNav
+    if(!publicFeed)publicFeed=loadPublicFeed().catch(()=>{publicFeed=null})
+    await publicFeed
+    if(serial!==epochNav)return
+  }
   const id=resolveLink(route,alias,wmData)
+  if(guest()&&['book','write','district'].includes(route))return account(false)
   if(id===null)return unavailable(route)
   if(route==='atlas'){updateActiveTab('home');return showAtlas(id)}
   if(route==='library')return wmLibrary(id)
@@ -803,16 +857,16 @@ const uid=()=>me?.uid||'guest', cloud=()=>backend==='firebase', doc=(...p)=>fb.d
 async function loadUser(){
  vault.use(me?((remote||cloud())?'auth':'demo'):'guest',me?.uid)
  if(remote&&me&&new URLSearchParams(location.search).get('activity')!=='local'){
-  activity=wmData.createActivity(me.uid,remote,shell.syncStatus)
+  activity=wmData.createActivity(me.uid,remote,shell.syncStatus,!!wmData.pilot)
   window.addEventListener('beforeunload',event=>{
    if(activity.pending()){event.preventDefault();event.returnValue=true}
   })
  }
  applyCountry(vault.country())
  shell.news.reset(vault.read('news',[]))
- shell.community.reset(vault.read('community',{authors:[0,1],topics:[],likes:[],saved:[],comments:{},own:[]}))
- shell.library.reset(vault.read('reading',{saved:[],pages:{},last:[]}))
- shell.courses.reset(vault.read('courses',{}))
+ shell.community.reset(guest()?{authors:[],topics:[],likes:[],saved:[],comments:{},own:[]}:vault.read('community',{authors:[0,1],topics:[],likes:[],saved:[],comments:{},own:[]}))
+ shell.library.reset(guest()?{saved:[],pages:{},last:[]}:vault.read('reading',{saved:[],pages:{},last:[]}))
+ shell.courses.reset(guest()?{}:vault.read('courses',{}))
  let savedPlaces
  if(cloud()&&me){
  admin=(await me.getIdTokenResult()).claims.admin===true
@@ -893,8 +947,8 @@ async function account(signup=false,next='account'){
   catch{return notesUnavailable(serial,owner)}
   if(serial!==epochNav||owner!==uid())return
  }
- const scope=wmData.pilot?'Private pilot':'Staging'
- const notice=remote?(activity?scope+' · Notes, reading and course progress sync across devices. Community posts and comments are shared with members. Photos stay in this browser.':scope+' · Text notes sync across devices.'):cloud()?'':storage?'Accounts, photos and notes are stored in this browser only. Clearing browser data removes them. Use a separate test password.':'Storage is disabled. Your data will be lost when you close this page.'
+ const scope=wmData.pilot?'WorldMirror':'Staging'
+ const notice=remote?(activity?scope+' · Notes, reading and course progress sync across devices. Check the audience before posting. Photos stay in this browser.':scope+' · Text notes sync across devices.'):cloud()?'':storage?'Accounts, photos and notes are stored in this browser only. Clearing browser data removes them. Use a separate test password.':'Storage is disabled. Your data will be lost when you close this page.'
  if(me)return shell.account.profile(accountHost('My account'),{
   name:me.displayName||me.email,email:me.email,notice,
   manage:wmData.pilot?async change=>(await remote('pilot',{expected:owner,change})).panel:undefined,
@@ -902,10 +956,7 @@ async function account(signup=false,next='account'){
  })
  shell.account.access(accountHost(signup?'Create account':'Sign in'),{
   signup,notice,pilot:wmData.pilot,recover:remote&&!wmData.pilot?email=>remote('recover',{email}):undefined,
-  google:remote?{
-   available:async()=>(await remote('googleStatus')).available,
-   async start(){return (await remote('google')).url}
-  }:undefined,
+  google:remote?googleLogin():undefined,
   toggle(){shell.account.clear();account(!signup,next)},
   backToLogin(){shell.account.clear();account(false,next)},
   authenticate:credentials=>authenticate(signup,next,credentials)
@@ -1027,6 +1078,14 @@ async function boot(){
  if(remote){
   me=(await remote()).user
   if(me&&['#/reset','#/account'].includes(location.hash))channel?.postMessage('changed')
+  if(wmData.pilot&&location.hash==='#/account'){
+   try{
+    const saved=JSON.parse(sessionStorage.getItem('wm-return')||'null')
+    sessionStorage.removeItem('wm-return')
+    if(me&&saved&&Date.now()-saved.time<600000&&typeof saved.hash==='string'&&saved.hash.startsWith('#/'))
+      history.replaceState(entry,'',saved.hash)
+   }catch{}
+  }
  }else if(cloud()){
  await fb.auth.authStateReady();me=fb.auth.currentUser
  for(let d of (await fb.getDocs(fb.collection(fb.db,'edits'))).docs)changes[d.id]=d.data().value

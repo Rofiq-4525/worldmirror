@@ -6,6 +6,7 @@ type Credentials={email:string,password:string,displayName?:string}
 export type AccessProps={
   signup:boolean
   pilot?:boolean
+  prompt?:boolean
   reset?:boolean
   recover?:(email:string)=>Promise<void>
   google?:{available:()=>Promise<boolean>,start:()=>Promise<string>}
@@ -42,7 +43,7 @@ function useAction() {
   return {pending,error,run}
 }
 
-export function Access({signup,pilot,reset,recover,google,notice,toggle,backToLogin,authenticate}:AccessProps) {
+export function Access({signup,pilot,prompt,reset,recover,google,notice,toggle,backToLogin,authenticate}:AccessProps) {
   const {pending,error,run}=useAction()
   const [forgot,setForgot]=useState(false)
   const [sent,setSent]=useState(false)
@@ -68,11 +69,11 @@ export function Access({signup,pilot,reset,recover,google,notice,toggle,backToLo
     });if(signup&&recover)setSent(true)})
   }
   const provider=google&&!forgot&&!reset&&<div className={styles.provider}>
-      <button type="button" className={styles.google} id="googleSignIn" disabled={pending||!available}
+      <button type="button" className={styles.google} id={prompt?'joinGoogle':'googleSignIn'} disabled={pending||!available}
         onClick={()=>void run(async()=>{
           const url=await google.start()
           if(!url.startsWith('https://'))throw Error('Invalid provider URL')
-          if(document.getElementById('googleSignIn')?.isConnected)window.location.assign(url)
+          if(document.getElementById(prompt?'joinGoogle':'googleSignIn')?.isConnected)window.location.assign(url)
         })}>
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24">
           <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.76h3.56c2.08-1.92 3.28-4.74 3.28-8.09Z"/>
@@ -84,11 +85,12 @@ export function Access({signup,pilot,reset,recover,google,notice,toggle,backToLo
       </button>
       {available===false&&<small role="status">Google sign-in is unavailable. {pilot?'Please try again later.':'Please use email.'}</small>}
     </div>
+  if(prompt)return <>{provider}{error&&<p role="alert">{error}</p>}</>
   if(pilot)return <section className="panel">
     {provider}
     <p className="warn" id="error" role="alert">{error}</p>
-    <p className={styles.notice}>Use your invited Google account. Visitors can browse sample content.</p>
-    <p className={styles.notice}>Your notes and progress are private. Members can see your community posts and comments. Photos stay in this browser.</p>
+    <p className={styles.notice}>Sign in with Google to join WorldMirror. Your email is visible to the account administrator.</p>
+    <p className={styles.notice}>Your notes and progress are private. New community posts and replies to public posts are public. Photos stay in this browser.</p>
   </section>
   return <form className="panel" onSubmit={submit}>
     {provider}

@@ -11,11 +11,12 @@ require('./browser.cjs')('Staging',async({open,go,ev,click,until,fixtures,send})
     const remote=async (op,data)=>{
       window.calls.push(op||'session')
       if(!op)return {user:localStorage.getItem('test-login')?${JSON.stringify(user)}:null}
+      if(op==='publicFeed')return {posts:[],comments:[],cards:[],next:null}
       if(op==='googleStatus')return {available:!!window.testGoogle}
       if(op==='google')throw 'Provider unavailable'
       if(op==='recover')return {}
       if(data.expected!==${JSON.stringify(user.uid)})throw Error('Invalid owner')
-      if(op==='pilot')return {panel:{members:data.change.action==='allow'?[{email:data.change.address,state:'Pending'}]:[]}}
+      if(op==='pilot')return {panel:{members:[{email:'guest@example.invalid',state:data.change.action==='pause'?'Paused':'Active'}]}}
       if(op==='count')return {count:2}
       if(op==='list'){
         if(!data.after)return {notes:[${JSON.stringify(first)}],next:${JSON.stringify({date:first.date,id:first.id})}}
@@ -74,7 +75,7 @@ require('./browser.cjs')('Staging',async({open,go,ev,click,until,fixtures,send})
   fixtures.set('core/engine.js',source.replace('const remote=wmData.remote',stub+';wmData.pilot=true;window.testGoogle=true'))
   await open('account')
   await until('document.querySelector("#googleSignIn")?.disabled===false')
-  assert(await ev('document.querySelector("#app").textContent.includes("invited Google account")'))
+  assert(await ev('document.querySelector("#app").textContent.includes("Sign in with Google to join")'))
   assert.deepEqual(await ev('Array.from(document.querySelectorAll("#app input, #submit, #switch"), el=>[el.id,el.type])'),[['q','search']])
   await go('reset')
   await until('document.querySelector("#googleSignIn")?.disabled===false')
@@ -83,11 +84,26 @@ require('./browser.cjs')('Staging',async({open,go,ev,click,until,fixtures,send})
   await open('account')
   await until('!!document.querySelector("[data-account] summary")')
   await click('[data-account] summary')
-  await ev(`const field=document.querySelector("[data-account] input");
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(field,"guest@example.invalid");
-    field.dispatchEvent(new Event("input",{bubbles:true}))`)
-  await click('[data-account] form button')
-  await until('document.querySelector("[data-account] summary").textContent.includes("1/20")')
+  assert.equal(await ev('document.querySelectorAll("[data-account] input").length'),0)
+  await until('document.querySelector("[data-account] summary").textContent.includes("1 active")')
   await click('[data-account] details div button')
-  await until('document.querySelector("[data-account] summary").textContent.includes("0/20")')
+  await until('document.querySelector("[data-account] summary").textContent.includes("0 active")')
+  await click('[data-account] details div button')
+  await until('document.querySelector("[data-account] summary").textContent.includes("1 active")')
+  await ev('localStorage.removeItem("test-login")')
+  await open('community')
+  await until('!!document.querySelector(".cmCard")')
+  assert(await ev('window.calls.includes("publicFeed")'))
+  for(const selector of ['[data-act=write]','[data-act=like]','[data-act=comment]','[data-act=save]','[data-follow]','#notebookBtn']){
+    await click(selector)
+    await until('document.querySelector("#joinGoogle")?.disabled===false')
+    await click('#joinMirror section > button')
+    await until('!document.querySelector("#joinMirror")')
+    assert.equal(await ev('location.hash'),'#/community')
+  }
+  assert.equal(await ev('document.querySelector("[data-act=like]").getAttribute("aria-pressed")'),'false')
+  assert.equal(await ev('window.calls.includes("activity")'),false)
+  await click('[data-act=read]')
+  await until('!!document.querySelector(".cmBack")')
+  assert.equal(await ev('!!document.querySelector("#joinMirror")'),false)
 })

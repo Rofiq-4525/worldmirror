@@ -54,7 +54,7 @@ function EditProfile() {
       <label key={i}><input type="checkbox" name="interests" value={i}
         defaultChecked={old?.interests.includes(i)} />{topic}</label>)}</div>
     <small>{error?'Save incomplete. Check your connection, browser storage or changes in another session.':
-      route.service?'Members can see your name, bio and interests. Photos stay on this device.':'Preview only · Saved in this browser'}</small>
+      route.publicCommunity?'Your name, bio and interests will be public. Photos stay on this device.':route.service?'Members can see your name, bio and interests. Photos stay on this device.':'Preview only · Saved in this browser'}</small>
     <Button className="cmPrimary" type="submit" disabled={busy}>Save profile</Button>
   </form>
 }
@@ -82,7 +82,7 @@ function Comments({id}:{id:string}) {
       finally{setBusy(false)}
     }}>
       <textarea aria-label="Comment" required readOnly={busy} maxLength={1600} placeholder="Write a comment" />
-      {route.service&&<small>Visible to signed-in members.</small>}
+      {route.service&&<small>{route.publicCommunity?'Replies to public posts are public.':'Visible to signed-in members.'}</small>}
       {error&&<p role="alert">Could not confirm your comment. Your draft is still here.</p>}
       <Button className="cmPrimary" disabled={busy} type="submit">Comment</Button>
     </form>
@@ -114,7 +114,7 @@ function Compose({article,add}:{article:boolean,add(item:Post):void}) {
       <option key={i} value={i}>{label}</option>)}</select>
     {article && <input name="title" required readOnly={busy} maxLength={160} placeholder="Article title" aria-label="Title" />}
     <textarea name="body" required readOnly={busy} maxLength={route.service?12000:undefined} rows={6} placeholder="Share your thoughts…" aria-label="Content" />
-    <small>{route.service?'Visible to signed-in members.':'Preview only · Saved in this browser'}</small>
+    <small>{route.publicCommunity?'Anyone can read this post.':route.service?'Visible to signed-in members.':'Preview only · Saved in this browser'}</small>
     {error&&<p role="alert">Could not confirm publication. Your draft is still here.</p>}
     <Button className="cmPrimary" disabled={busy} type="submit">{route.service?'Publish':'Add to preview'}</Button>
   </form>

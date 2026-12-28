@@ -20,8 +20,8 @@ const topicIndex=(id:string)=>slot(registry.cmTopics,id)
 const permanent=(alias:string)=>registry.cmSeed.find(row=>row.alias===alias)?.id??alias
 const short=(id:string)=>registry.cmSeed.find(row=>row.id===id)?.alias??id
 
-export function createActivity(owner:string,remote:Transport,status:Status){
-  const request=(action:object)=>remote('activity',{expected:owner,action})
+export function createActivity(owner:string,remote:Transport,status:Status,publish=false){
+  const request=(action:object)=>remote('activity',{expected:owner,action,...(publish?{publish:true}:{})})
   const queues=new Map<Section,Queue>()
   const tasks=new Map<Section,Promise<void>>()
   let memberIds:string[]=[]

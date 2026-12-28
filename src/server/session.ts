@@ -34,6 +34,13 @@ export async function client(){
     }
   })
 }
+// Public reads deliberately use an anonymous client even if the request has cookies.
+export function guestClient(){
+  if(!enabled || !pilot)throw Error('Public feed unavailable')
+  return createServerClient(authOrigin!,process.env.WM_SUPABASE_PUBLISHABLE_KEY!,{
+    cookies:{getAll:()=>[],setAll:()=>{}}
+  })
+}
 export type Client=Awaited<ReturnType<typeof client>>
 export async function identity(db:Client){
   const {data:{user},error}=await db.auth.getUser()
