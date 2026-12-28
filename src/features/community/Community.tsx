@@ -115,7 +115,7 @@ export function Community({route,session,profile,origin,current}:Props) {
             </>}
             {selected.length ? selected.map(item=><PostCard key={item.id} item={item} />) :
               <div className="wnEmpty">
-                {tab===3?'Nothing saved here yet.':tab===0?'Follow an author to see their writing here.':'No entries for this topic yet.'}
+                {tab===3?'Nothing saved here yet.':tab===0?'Follow an author to see their writing here.':tab===1?(type?'No articles published yet.':'No posts published yet.'):'No entries for this topic yet.'}
                 <br /><Button data-tab="1" onClick={()=>change({tab:1,topic:-1})}>Explore</Button>
               </div>}
           </>}

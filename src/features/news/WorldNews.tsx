@@ -90,14 +90,14 @@ export function WorldNews({route,session,brief}: Props) {
         })}
       </div>
     </div>
-    <QuickUpdates items={items} state={quick} update={update} read={read} />
-    <div className="wnDemo">Demo · Sample stories and images</div>
+    {route.stories.some(Boolean) && <><QuickUpdates items={items} state={quick} update={update} read={read} />
+    <div className="wnDemo">Demo · Sample stories and images</div></>}
     <section id="wnList" lang="bn">
       {items.length ? items.map(({index,story})=>
         <Button key={index} className="wnCard" data-story={index} onClick={()=>read(index)}>
           <strong>{story[1]}</strong><Photo index={index} />
         </Button>) : <div className="wnEmpty" lang="en">
-          {tab===4 && !following.size ? 'Follow a country or topic to see its stories here.' : 'No sample stories match this selection.'}
+          {!route.stories.some(Boolean)?'No news published yet.':tab===4 && !following.size ? 'Follow a country or topic to see its stories here.' : 'No sample stories match this selection.'}
           <br /><Button onClick={()=>change(filtered ? {country:'',topic:''} : {tab:0})}>
             {filtered?'Clear filters':'Explore stories'}
           </Button>

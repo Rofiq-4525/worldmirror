@@ -53,3 +53,7 @@
 
 - এই ব্রাঞ্চে README.md অনুযায়ী npm ci, npm run dev, npm run typecheck, npm run build, npm test ব্যবহার করো। Live Server ও index.html শুধু legacy/vanilla সংস্করণের জন্য।
 - app.js-এর কাজ src/bridge/bootstrap.ts-এ স্থানান্তরিত। React host-এর ভেতরে পুরোনো engine-এর DOM সীমানা বজায় রাখো। public/core ও public/data তৈরি হয় স্বয়ংক্রিয়ভাবে।
+
+## কনটেন্ট ব্যবস্থাপনা
+
+WorldMirror-এর কনটেন্ট প্রকাশ বা রক্ষণাবেক্ষণের নির্দেশ পেলে docs/EDITOR.md অনুসরণ করো। এই কাজের জন্য Azim Ahmed (azim_ahmed) কনফিগার করা আছে।

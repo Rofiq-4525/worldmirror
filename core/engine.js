@@ -432,21 +432,21 @@ async function loadPublicFeed(){
 }
 async function prepareActivity(section){
  await activity.ensure(section,async(raw,payload)=>{
-  const catalog=await bindCatalog(raw)
+  const catalog=wmData.pilot?{...wmData.community,...wmData.library,...wmData.courses}:await bindCatalog(raw)
   if(section==='reading'){
    wmData.library={wmBooks:catalog.wmBooks}
    wmData.community={...wmData.community,cmPeople:catalog.cmPeople}
    shell.library.reset(payload?convert(section,payload,false):{saved:[],pages:{},last:[]})
   }else if(section==='courses'){
    wmData.courses={wmCourses:catalog.wmCourses}
-   wmData.library={wmBooks:catalog.wmBooks}
+   if(!wmData.pilot)wmData.library={wmBooks:catalog.wmBooks}
    shell.courses.reset(payload?convert(section,payload,false):{})
   }else{
    const images=vault.read('community-images',{})
    const result=await activity.community(catalog,payload,images)
    wmData.community=catalog
    communityView=result.view
-   shell.community.reset(result.data)
+   shell.community.reset(result.data,!!wmData.pilot)
   }
  })
 }
@@ -465,6 +465,10 @@ function community(id){
   const member=members.indexOf(id.slice(7))
   if(member<0)return unavailable('community')
   id='profile-'+member
+ }
+ if(wmData.pilot&&id?.startsWith('profile-')){
+  const index=Number(id.slice(8))
+  if(index<3||(index===3&&guest()))return unavailable('community')
  }
  const shown=shell.community.show(appRoot,{
   ...wmData.community,...communityView,id,publicCommunity:wmData.pilot,guest:guest(),entryKey:entry.key,showDialog,
@@ -526,15 +530,6 @@ async function drawRoute() {
   closeDrawer();
   document.title='WorldMirror';
   updateActiveTab(route==='write'?'book':route==='quiz'?'study':route);
-  if(activity&&['community','library','study','quiz'].includes(route)){
-    const serial=epochNav
-    try{await prepareActivity(route==='library'?'reading':route==='community'?'community':'courses')}
-    catch{
-      if(serial===epochNav)page('Could not load',{message:'Check your connection.',retry:()=>renderRoute()})
-      return
-    }
-    if(serial!==epochNav)return
-  }
   const needs = {'world-news':['news'],community:['community'],library:['library','community'],study:['courses'],quiz:['courses']}
   const missing = Object.hasOwn(needs,route) && needs[route].find(key=>!wmData[key])
   if(missing){
@@ -551,6 +546,15 @@ async function drawRoute() {
       if(retry.isConnected)await renderRoute()
     }})
     return
+  }
+  if(activity&&['community','library','study','quiz'].includes(route)){
+    const serial=epochNav
+    try{await prepareActivity(route==='library'?'reading':route==='community'?'community':'courses')}
+    catch{
+      if(serial===epochNav)page('Could not load',{message:'Check your connection.',retry:()=>renderRoute()})
+      return
+    }
+    if(serial!==epochNav)return
   }
   if(guest()&&route==='community'){
     const serial=epochNav

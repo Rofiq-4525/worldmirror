@@ -116,7 +116,7 @@ export async function POST(request:Request){
       if(result.error)return reply(result.error.code==='42501'?403:400)
       return reply(200,{panel:result.data})
     }
-    if(data.op==='activity')return await activity(db,user.uid,data.action,reply,pilot&&data.publish===true)
+    if(data.op==='activity')return await activity(db,user.uid,data.action,reply,pilot&&data.publish===true,pilot)
     if(data.op==='logout'){
       const {error}=await db.auth.signOut({scope:'local'})
       return reply(error?503:200)

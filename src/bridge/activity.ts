@@ -101,7 +101,7 @@ export function createActivity(owner:string,remote:Transport,status:Status,publi
     }
     const mine=cards.get(owner)
     let version=mine?.version??0
-    const data:Data={own:[],authors:prefs?prefs.authors.map(id=>memberIds.indexOf(id)).filter(i=>i>=0):[0,1],
+    const data:Data={own:[],authors:prefs?prefs.authors.map(id=>memberIds.indexOf(id)).filter(i=>i>=0):publish?[]:[0,1],
       topics:prefs?.topics.map(topicIndex)??[],saved:prefs?.saved.map(short)??[],likes:prefs?.likes.map(short)??[],
       comments:replies,profile:{...images,name:mine?.nickname??'',bio:mine?.bio??'',
         interests:(mine?.interests??[]).filter(t=>registry.cmTopics.some(r=>r.id===t)).map(topicIndex)}}

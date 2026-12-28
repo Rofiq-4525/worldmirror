@@ -11,7 +11,11 @@ require('./browser.cjs')('Staging',async({open,go,ev,click,until,fixtures,send})
     const remote=async (op,data)=>{
       window.calls.push(op||'session')
       if(!op)return {user:localStorage.getItem('test-login')?${JSON.stringify(user)}:null}
-      if(op==='publicFeed')return {posts:[],comments:[],cards:[],next:null}
+      if(op==='publicFeed')return {posts:window.emptyFeed?[]:[{
+        id:'58117a14-63a2-45c2-bfe3-da6dde41cea2',topic_id:'topic-7773c2be-d7db-4430-b338-eb17b7cf1280',
+        owner_id:'fd55d5f8-1b5c-4370-b73d-4ced339adbea',title:'',body:'Public fixture'
+      }],comments:[],cards:[],next:null}
+      if(op==='activity'&&data.action.kind==='load')return {catalog:{},payload:null,version:0}
       if(op==='googleStatus')return {available:!!window.testGoogle}
       if(op==='google')throw 'Provider unavailable'
       if(op==='recover')return {}
@@ -90,10 +94,23 @@ require('./browser.cjs')('Staging',async({open,go,ev,click,until,fixtures,send})
   await until('document.querySelector("[data-account] summary").textContent.includes("0 active")')
   await click('[data-account] details div button')
   await until('document.querySelector("[data-account] summary").textContent.includes("1 active")')
-  await ev('localStorage.removeItem("test-login")')
+  for(const name of ['news','library','courses'])fixtures.set('data/'+name+'.json',fs.readFileSync('data/live/'+name+'.json'))
+  const community=JSON.parse(fs.readFileSync('data/community.json'))
+  community.cmSeed=[]
+  fixtures.set('data/community.json',JSON.stringify(community))
+  for(const member of [true,false]){
+    if(!member)await ev('localStorage.removeItem("test-login")')
+    for(const [route,word] of [['world-news','news'],['library','books'],['study','courses'],['quiz','courses']]){
+      await open(route)
+      await until('document.querySelector(".wnEmpty")?.textContent.includes("No '+word+' published yet.")')
+      assert.equal(await ev('document.querySelectorAll(".wnDemo,.wnCard,.lbTile,.csHero").length'),0)
+    }
+  }
   await open('community')
   await until('!!document.querySelector(".cmCard")')
   assert(await ev('window.calls.includes("publicFeed")'))
+  assert.equal(await ev('document.querySelectorAll(".cmCard").length'),1)
+  assert(await ev('document.querySelector(".cmCard").textContent.includes("Public fixture")'))
   for(const selector of ['[data-act=write]','[data-act=like]','[data-act=comment]','[data-act=save]','[data-follow]','#notebookBtn']){
     await click(selector)
     await until('document.querySelector("#joinGoogle")?.disabled===false')

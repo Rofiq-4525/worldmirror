@@ -59,13 +59,13 @@ export function Shelf({books,reading,initial,remember,normalize,open}:Props) {
       </>}
       <h2>{heading}</h2>
       {!visible.length ? <div className="wnEmpty">
-        {tab===4?'Open a title and tap Save to keep it here.':'No matching titles.'}
+        {!books.length?'No books published yet.':tab===4?'Open a title and tap Save to keep it here.':'No matching titles.'}
       </div> : featured ? <>
         <Grid books={visible.slice(0,3)} open={open} />
         <h2>New Arrivals</h2>
         <Grid books={visible.slice(3)} open={open} />
       </> : <Grid books={visible} open={open} />}
-      <div className={css('lbHint')}>Preview · Sample editions</div>
+      {books.length>0 && <div className={css('lbHint')}>Preview · Sample editions</div>}
     </div>
   </main>
 }

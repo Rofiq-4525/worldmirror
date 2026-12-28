@@ -38,7 +38,8 @@ async function readData(name: string): Promise<Dataset> {
     if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error('Invalid dataset')
     const data = value as Dataset;
     for (const key of arrays[name] || []) {
-      const list = data[key]; if (!Array.isArray(list) || !list.length) throw Error("Invalid " + key);
+      const list = data[key]; const optional = ['cmSeed','wmStories','wmBooks','wmCourses'].includes(key)
+      if (!Array.isArray(list) || (!optional && !list.length)) throw Error("Invalid " + key);
     }
     for (const key of objects[name] || []) {
       if (!data?.[key] || typeof data[key] !== "object" || Array.isArray(data[key]))

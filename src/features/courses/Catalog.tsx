@@ -83,10 +83,10 @@ export function Catalog({courses,route,records,filters,remember,open}:Props) {
         {featured && <><div className={css('csHero')}>{tile(visible[0])}</div><h2>More Courses</h2></>}
         <div className={css('csGrid')}>{visible.slice(featured?1:0).map(tile)}</div>
       </> : <div className="wnEmpty">
-        {query?'No matching courses.':tab===1?'Start a lesson to see it here.':'Save a course to find it here.'}
+        {!courses.length?'No courses published yet.':query?'No matching courses.':tab===1?'Start a lesson to see it here.':'Save a course to find it here.'}
         <br /><Button data-tab="0" onClick={()=>select(0)}>Explore courses</Button>
       </div>}
     </div>
-    <p className={css('csNote')}>Preview · Sample lessons and quizzes</p>
+    {courses.length>0 && <p className={css('csNote')}>Preview · Sample lessons and quizzes</p>}
   </>
 }

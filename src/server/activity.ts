@@ -46,12 +46,19 @@ const action=z.discriminatedUnion('kind',[
 type Reply=(status:number,value?:unknown)=>Response
 const kinds={community:['cmPeople','cmTopics','cmSeed'],reading:['cmPeople','wmBooks'],courses:['wmBooks','wmCourses']}
 
-export async function activity(db:Client,owner:string,raw:unknown,reply:Reply,publish=false){
+export async function activity(db:Client,owner:string,raw:unknown,reply:Reply,publish=false,live=false){
   const visibility=publish?{published:true}:{}
   const parsed=action.safeParse(raw)
   if(!parsed.success)return reply(400)
   const input=parsed.data
   if(input.kind==='load'){
+    // Production uses the same published files for visitors and signed-in members.
+    if(live){
+      const state=await db.from('wm_activity').select('version,payload').eq('owner_id',owner).eq('section',input.section).maybeSingle()
+      if(state.error)return reply(503)
+      const payload=state.data?schemas[input.section].parse(state.data.payload):null
+      return reply(200,{catalog:{},payload,version:state.data?.version??0})
+    }
     const [list,state]=await Promise.all([
       db.from('wm_catalog').select('kind,slot,content').in('kind',kinds[input.section]).order('slot'),
       db.from('wm_activity').select('version,payload').eq('owner_id',owner).eq('section',input.section).maybeSingle()
