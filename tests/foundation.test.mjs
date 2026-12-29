@@ -26,6 +26,8 @@ test('browser fixture contains the Next shell and unchanged assets only',()=>{
     const file='data/'+name+'.json'
     assert.deepEqual(readFileSync('out/'+file),readFileSync(file))
   }
+  const json=name=>JSON.parse(readFileSync('out/data/'+name+'.json','utf8'))
+  assert.deepEqual({...json('atlas'),...json('shapes')},json('countries'))
   for(const file of ['.env','AGENTS.md','tests','docs','core/migration.js','core/transfer.js','scripts/transfer.mjs'])assert.equal(existsSync('out/'+file),false)
 })
 

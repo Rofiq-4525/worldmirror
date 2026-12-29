@@ -85,11 +85,16 @@ function countries(data){
       return array(person)&&person.length===6&&person.every(x=>typeof x==='string')&&text(person[0])
     })),'civic references')
   }
+
+}
+function validateShapes(data){
+  check(array(data.shapes)&&data.shapes.length,'shapes')
   for(const shape of data.shapes)check(array(shape)&&shape.length===7&&shape.slice(2,6).every(Number.isFinite)&&text(shape[6]),'shape')
 }
 export function validateDataset(name,data){
   if(name==='regions')regionIndex(data)
-  if(name==='countries')countries(data)
+  if(name==='countries'||name==='atlas')countries(data)
+  if(name==='countries'||name==='shapes')validateShapes(data)
   if(name==='media')for(const url of Object.values(data)){
     check(text(url)&&new URL(url).origin==='https://res.cloudinary.com','media URL')
   }

@@ -7,7 +7,14 @@ export function createGlobe({readData,wmData,rememberMap,record,personalWorld,at
 let boundaryCache
 function boundaries(){
  if(!boundaryCache)boundaryCache=(async()=>{
- const bytes=Uint8Array.from(atob((await readData("maps")).gzip),c=>c.charCodeAt(0))
+ const encoded=(await readData("maps")).gzip
+ let bytes
+ if(Uint8Array.fromBase64)bytes=Uint8Array.fromBase64(encoded)
+ else{
+  const raw=atob(encoded)
+  bytes=new Uint8Array(raw.length)
+  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
+ }
  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json().then(validateBoundaries)
  })().catch(error=>{boundaryCache=null;throw error})
  return boundaryCache
@@ -55,20 +62,38 @@ async function globe(cv,lon,lat){
  }
  }
  }
- paint();if(!cv.isConnected)return
+ paint();cv.removeAttribute("aria-busy");if(!cv.isConnected)return
+ let dragFrame=0
+ function schedulePaint(){
+  if(!dragFrame)dragFrame=requestAnimationFrame(()=>{
+   dragFrame=0
+   if(cv.isConnected&&!unfolded)paint()
+  })
+ }
  let hit=cv.parentNode,drag=null,moved=false,last=0,auto=!matchMedia('(prefers-reduced-motion: reduce)').matches
  hit.onpointerdown=e=>{if(!e.isPrimary)return;hit.setPointerCapture(e.pointerId);moved=false;drag=[e.clientX,e.clientY,lon,lat]}
- hit.onpointermove=e=>{if(!drag||!e.isPrimary)return;let x=e.clientX-drag[0],y=e.clientY-drag[1];if(e.pointerType==='touch'&&!moved&&Math.abs(y)>Math.abs(x))return;if(Math.hypot(x,y)>5)moved=true;if(moved){lon=drag[2]-x*.48;lat=Math.min(90,Math.max(-90,drag[3]+y*.42));paint()}}
+ hit.onpointermove=e=>{if(!drag||!e.isPrimary)return;let x=e.clientX-drag[0],y=e.clientY-drag[1];if(e.pointerType==='touch'&&!moved&&Math.abs(y)>Math.abs(x))return;if(Math.hypot(x,y)>5)moved=true;if(moved){lon=drag[2]-x*.48;lat=Math.min(90,Math.max(-90,drag[3]+y*.42));schedulePaint()}}
  hit.onpointerup=hit.onpointercancel=()=>drag=null
  let unfolded=false
  hit.onclick=e=>{if(!unfolded&&(!moved||!e.detail))openMap();moved=false}
  cv.enterMap=k=>{cv.pendingPlace=k;if(!unfolded)openMap()}
  if(cv.restorePath||cv.pendingPlace)await openMap();if(!cv.isConnected)return
  async function openMap(){
+  if(unfolded)return
+  unfolded=true
+  if(!wmData.countries.shapes){
+   hit.setAttribute('aria-busy','true')
+   try{wmData.countries.shapes=(await readData('shapes')).shapes}
+   catch{
+    unfolded=false
+    if(cv.isConnected)navigate('#/'+atlasUrl(cv.pendingPlace||'world'))
+    return
+   }finally{hit.removeAttribute('aria-busy')}
+   if(!cv.isConnected)return
+  }
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
   const restore=cv.restorePath;cv.restorePath=null
   if(!restore&&!cv.pendingPlace)rememberMap([])
-  unfolded=true
   const panel=hit.parentNode,stage=document.createElement('div'),sheet=document.createElement('canvas')
   const initialH=panel.clientHeight,initialTop=cv.getBoundingClientRect().top-panel.getBoundingClientRect().top
   const direct=!!cv.pendingPlace

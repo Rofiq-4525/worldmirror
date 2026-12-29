@@ -6,6 +6,11 @@ import { cp, mkdir, readFile, writeFile } from 'node:fs/promises'
 const target=environment(process.env)
 console.log("WorldMirror build",target)
 await catalog()
+// Keep the original dataset for exports. The globe needs polygons only when unfolded.
+const {shapes,...atlas}=JSON.parse(await readFile('data/countries.json','utf8'))
+await mkdir('public/data',{recursive:true})
+await writeFile('public/data/atlas.json',JSON.stringify(atlas))
+await writeFile('public/data/shapes.json',JSON.stringify({shapes}))
 for (const dir of ['core','data']) {
   const dest = 'public/' + dir
   await mkdir(dest, {recursive:true})

@@ -25,6 +25,7 @@ export function Publication({doc,date,preview=false,hideByline=false}:{hideBylin
 
 export function usePublications(section:Section){
   const [rows,setRows]=useState<Released[]>([])
+  const [loading,setLoading]=useState(process.env.NEXT_PUBLIC_WM_PILOT==='true')
   const [retry,setRetry]=useState(0)
   const [error,setError]=useState(false)
   useEffect(()=>{
@@ -32,21 +33,23 @@ export function usePublications(section:Section){
     let active=true
     async function load(){
       setError(false)
+      setLoading(true)
       const next:Released[]=[]
       while(active){
         const page=await remote('publications',{section,offset:next.length})
         if(!active)return
         next.push(...page.rows)
+        if(page.rows.length||!next.length)setRows(next.slice())
         if(page.rows.length<10)break
       }
-      if(active)setRows(next)
     }
-    void load().catch(()=>{if(active)setError(true)})
+    void load().catch(()=>{if(active)setError(true)}).finally(()=>{if(active)setLoading(false)})
     return ()=>{active=false}
   },[section,retry])
   return (filter:(doc:Content)=>boolean)=>{
     const visible=rows.filter(item=>filter(item.doc))
-    return {first:visible[0]?.doc,has:visible.length>0||error,view:<>
+    return {first:visible[0]?.doc,has:visible.length>0||error||loading,view:<>
+      {loading&&!rows.length&&section==='news'&&<div className={styles.pending} role="status" aria-label="Loading news"/>}
       {error&&<button className="light" onClick={()=>setRetry(value=>value+1)}>Retry publications</button>}
       {visible.map(row=><Publication hideByline={section==='library'} key={row.id} doc={row.doc} date={row.published}/>)}
     </>}

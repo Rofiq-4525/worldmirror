@@ -1,4 +1,4 @@
-import {useState,useRef,type ReactNode} from 'react'
+import {useState,useRef,useDeferredValue,useMemo,type ReactNode} from 'react'
 import {flushSync} from 'react-dom'
 
 type Area={id:string,level:string,name_bn:string,name_en?:string,spots?:{name:string}[]}
@@ -42,7 +42,8 @@ export function Search({source,heading}:{source:Source,heading?:(hidden:boolean)
     if(!value)source.save()
     ;(value?input:toggle).current?.focus()
   }
-  const found=results(source,query)
+  const deferred=useDeferredValue(query)
+  const found=useMemo(()=>results(source,deferred),[source,deferred])
   const field=<div className="find" hidden={!open}><Icon/>
     <input id="q" type="search" placeholder="Search places" aria-label="Search" ref={input}
       value={query} onInput={e=>{setOpen(true);setQuery(e.currentTarget.value)}}/>
@@ -55,10 +56,10 @@ export function Search({source,heading}:{source:Source,heading?:(hidden:boolean)
         {open?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>:<Icon/>}
       </button>
     </div>:field}
-    <div id="hits" className={heading?'searchResults':undefined} aria-live="polite">
+    <div id="hits" aria-busy={query!==deferred} inert={query!==deferred} className={heading?'searchResults':undefined} aria-live="polite">
       {found.map(hit=><button className="row" key={hit.path} data-nav={hit.path}><Icon pin/>
         <span><b>{hit.title}</b><small>{hit.subtitle}</small></span>›</button>)}
-      {!found.length && source.normalize(query) && <p>No results found</p>}
+      {!found.length && source.normalize(deferred) && <p>No results found</p>}
     </div>
   </>
 }

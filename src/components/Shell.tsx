@@ -11,7 +11,7 @@ import {useEffect, useLayoutEffect, useRef, useState} from 'react'
 import type {PreparedApp} from '../bridge/bootstrap'
 import type {ShellActions} from '../bridge/shell'
 import {BottomNav, Header, ScrollControl} from './Navigation'
-import {Button, Dialog} from './Controls'
+import {Button, Dialog, LoadStatus} from './Controls'
 import styles from '../app/page.module.css'
 
 const links = [
@@ -112,6 +112,7 @@ export function Shell({app, fail}: {app: PreparedApp, fail(error: unknown): void
       {sync.message}{sync.retry&&<Button onClick={sync.retry}>Retry</Button>}
     </div>}
     <div id="app" />
+    <LoadStatus failed={false} />
     <BottomNav route={route} logo={app.logo} />
     <div id="modalRoot" />
   </>

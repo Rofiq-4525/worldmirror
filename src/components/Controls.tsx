@@ -23,6 +23,7 @@ export function Dialog({id, titleId, dialogRef, dismiss, onClose, children}: Dia
 
 export function LoadStatus({failed}: {failed: boolean}) {
   return <p id="loading" className={styles.loading} role={failed ? 'alert' : 'status'}>
-    {failed ? <>Could not load WorldMirror. <Button className="light" onClick={()=>location.reload()}>Retry</Button></> : 'Loading...'}
+    {failed ? <>Could not load WorldMirror. <Button className="light" onClick={()=>location.reload()}>Retry</Button></> :
+      <img src="/pwa/icon-192.png" alt="Loading WorldMirror" width="76" height="76" fetchPriority="high"/>}
   </p>
 }

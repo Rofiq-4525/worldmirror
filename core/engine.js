@@ -198,6 +198,7 @@ async function change(id,value){
  if(!isLoggedIn())throw Error()
  let next={...changes,[id]:value}
  if(cloud())await fb.setDoc(doc('edits',id),{value});else await vault.publicEdits(next)
+ areaRows=null
  changes=next;if(value)demoRegions[id]=value;else delete demoRegions[id]
 }
 const DEMO_ADMIN = { email: "demo@jomin.app", password: "demo1234" };
@@ -507,7 +508,7 @@ function showCourses(route,id){
  shell.courses.show(appRoot,{
   quiz:route==='quiz',index:id===undefined?undefined:Number(id),entryKey:entry.key,
   rows:wmData.courses.wmCourses,registry:courses,normalize:norm,
-  titles:wmData.community?wmData.library?.wmBooks.map(book=>book?.[0]):undefined,
+  titles:wmData.library?.wmBooks.map(book=>book?.[0]),
   open(path){navigate('#/'+path);return entry.key},
   save:value=>storeActivity('courses',value)
  })
@@ -531,22 +532,26 @@ async function drawRoute() {
   closeDrawer();
   document.title='WorldMirror';
   updateActiveTab(route==='write'?'book':route==='quiz'?'study':route);
-  const needs = {'world-news':['news'],community:['community'],library:['library','community'],study:['courses'],quiz:['courses']}
-  const missing = Object.hasOwn(needs,route) && needs[route].find(key=>!wmData[key])
-  if(missing){
-    page('Could not load',{message:missing+'.json is unavailable.',retry:async retry=>{
-      retry.disabled=true
+  const needs = {'world-news':['news'],community:['community'],library:['library','community'],
+    study:wmData.pilot?['courses']:['courses','library'],quiz:['courses']}
+  const pending=Object.hasOwn(needs,route)?needs[route].filter(key=>!wmData[key]):[]
+  if(pending.length){
+    const serial=epochNav
+    const errors=await Promise.all(pending.map(async key=>{
       try{
-        wmData[missing]=await readData(missing)
-      }catch(error){
-        console.error(error)
-        retry.disabled=false
-        return
-      }
-      // A late response must not replace the page the user navigated to.
-      if(retry.isConnected)await renderRoute()
-    }})
-    return
+        const data=await readData(key)
+        wmData[key]??=data
+      }catch(error){console.error(error);return key}
+    }))
+    if(serial!==epochNav)return
+    const missing=errors.find(Boolean)
+    if(missing){
+      page('Could not load',{message:missing+'.json is unavailable.',retry:async retry=>{
+        retry.disabled=true
+        await renderRoute()
+      }})
+      return
+    }
   }
   if(activity&&['community','library','study','quiz'].includes(route)){
     const serial=epochNav
@@ -615,7 +620,8 @@ function childOf(r){return r.id==='wb-district-kolkata'?'borough':r.level==='dis
 function childCountLabel(region) {
   const childLevel = childOf(region);
   if (childLevel) {
-    const count = Object.values(demoRegions).filter(r => r.parent === region.id).length;
+    listAreas()
+    const count = childCounts.get(region.id)||0;
     return count ? `${bn(count)} ${LEVEL_LABEL[childLevel].toLowerCase()}${count===1?'':'s'}` : "";
   }
   if (!childLevel) {
@@ -625,7 +631,16 @@ function childCountLabel(region) {
   return "";
 }
 
-const $=s=>document.querySelector(s), all=()=>Object.values(demoRegions), region=id=>Object.hasOwn(demoRegions,id)?demoRegions[id]:null, districtList=()=>all().filter(r=>r.level==='district').sort((a,b)=>a.name_bn.localeCompare(b.name_bn,'bn'))
+let areaRows,childCounts
+function listAreas(){
+ if(!areaRows){
+  areaRows=Object.values(demoRegions)
+  childCounts=new Map()
+  for(const r of areaRows)childCounts.set(r.parent,(childCounts.get(r.parent)||0)+1)
+ }
+ return areaRows
+}
+const $=s=>document.querySelector(s), all=listAreas, region=id=>Object.hasOwn(demoRegions,id)?demoRegions[id]:null, districtList=()=>all().filter(r=>r.level==='district').sort((a,b)=>a.name_bn.localeCompare(b.name_bn,'bn'))
 const art={
 30:'M10 42h60M18 42V22h44v20M16 22h48L40 11ZM36 42V29h8v13M24 29v7m6-7v7m20-7v7m6-7v7M40 11V5l9 2-9 2',
 20:'M5 40 24 16l13 16 12-21 24 29ZM16 26l8-10 8 10-8-4ZM40 26l9-15 10 15-10-5ZM16 45h48',
@@ -847,6 +862,7 @@ async function renderHome(){
  const cv=$('#planet')
  cv.restorePath=entry.path
  const ready=globe(cv,87,20).catch(()=>{
+  cv.removeAttribute("aria-busy")
   if(!cv.isConnected)return
   cv.dispatchEvent(new Event('globeerror'))
   cv.enterMap=k=>navigate('#/'+atlasUrl(k))
@@ -888,9 +904,12 @@ async function loadUser(){
  let info=await fb.getDoc(doc('users',uid()));savedPlaces=info.data()?.places;myDistrict=info.data()?.district||''
  notes=(await fb.getDocs(fb.collection(fb.db,'users',uid(),'notes'))).docs.map(d=>d.data())
  }else{
-   savedPlaces=await vault.personal('places',remote?undefined:uid())
-   myDistrict=await vault.personal('district',remote?undefined:uid())||''
-   notes=remote?[]:me?await vault.personal('notes',uid())||[]:[]
+   const owner=remote?undefined:uid()
+   const values=await Promise.all([vault.personal('places',owner),vault.personal('district',owner),
+    !remote&&me?vault.personal('notes',uid()):[]])
+   savedPlaces=values[0]
+   myDistrict=values[1]||''
+   notes=values[2]||[]
  }
  preferences={...districtDefaults(myDistrict),...(savedPlaces||{})}
 }
@@ -1092,7 +1111,10 @@ async function boot(){
  if(!remote)await initBackend()
  if(!remote&&IS_CONFIGURED&&!cloud())throw Error('Firebase unavailable')
  if(remote){
-  me=(await remote()).user
+  const session=await wmData.session
+  if(session&&'error' in session)throw session.error
+  me=(session?session.value:await remote()).user
+  delete wmData.session
   if(me&&['#/reset','#/account'].includes(location.hash))channel?.postMessage('changed')
   if(wmData.pilot&&location.hash==='#/account'){
    try{
@@ -1107,6 +1129,7 @@ async function boot(){
  for(let d of (await fb.getDocs(fb.collection(fb.db,'edits'))).docs)changes[d.id]=d.data().value
  }else{me=await vault.session();changes=await vault.publicEdits()||{}}
  for(let [id,v] of Object.entries(changes)){if(v)demoRegions[id]=v;else delete demoRegions[id]}
+ areaRows=null
  await loadUser()
  await renderRoute()
 }

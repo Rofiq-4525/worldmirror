@@ -39,7 +39,7 @@ function PlaceCard({place,choose}:{place:Place,choose:(id:string)=>void}) {
     data-place={place.id} aria-pressed={place.selected} onClick={() => choose(place.id)}>
     {place.graphic&&<Artwork graphic={place.graphic}/>}
     {place.flag && <div className="flagStamp">
-      <img className="flagIcon" src={place.flag} alt="" />
+      <img className="flagIcon" loading="lazy" decoding="async" src={place.flag} alt="" />
       <div className="flagCount" aria-hidden="true" style={place.compact ? {fontSize:'15cqw'} : undefined}>{place.count}</div>
     </div>}
     <span><b>{place.name}</b>{place.subtitle && place.subtitle !== place.name && <small>{place.subtitle}</small>}</span>

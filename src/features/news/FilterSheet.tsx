@@ -32,7 +32,7 @@ export function FilterSheet({route,mode,filters,following,toggle,change,dismiss}
     return <div className="wnOption" key={key}>
       <Button className="wnPick" aria-pressed={checked} data-value={key}
         onClick={()=>{change({[mode]:checked ? '' : key});route.close()}}>
-        {flag && <img alt="" src={flag} />}<span>{label}</span>
+        {flag && <img loading="lazy" decoding="async" alt="" src={flag} />}<span>{label}</span>
       </Button>
       <Button className="wnPlus" aria-pressed={on} data-follow={key}
         aria-label={(on?'Unfollow ':'Follow ')+label}

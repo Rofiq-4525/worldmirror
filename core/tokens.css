@@ -32,9 +32,9 @@
   --font-body: 'Hind Siliguri', sans-serif;
 }
 :root{--font-body:Hind,sans-serif;--font-display:Hind,sans-serif;--primary:#106654;--primary-dark:#083f36;--paper:#f6f8f5}
-@font-face{font-family:Hind;font-weight:400;src:url(./fonts/font0.woff2)}
-@font-face{font-family:Hind;font-weight:600;src:url(./fonts/font1.woff2)}
-@font-face{font-family:Hind;font-weight:700;src:url(./fonts/font2.woff2)}
+@font-face{font-family:Hind;font-display:swap;font-weight:400;src:url(./fonts/font0.woff2)}
+@font-face{font-family:Hind;font-display:swap;font-weight:600;src:url(./fonts/font1.woff2)}
+@font-face{font-family:Hind;font-display:swap;font-weight:700;src:url(./fonts/font2.woff2)}
 :root{--accent-subdivision:#48745a;--accent-ward:#576d7f;--accent-borough:#206e6d;--accent-gp:#457c68;--accent-block:#815438}
 @font-face{font-family:BanglaDigits;font-weight:700;src:url(./fonts/font3.ttf) format('truetype');unicode-range:U+09E6-09EF}
 @font-face{font-family:ContinentNames;font-weight:400;src:url(./fonts/font4.ttf) format("truetype")}

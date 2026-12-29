@@ -56,7 +56,7 @@ export function Globe() {
 
   return <section className="space">
     <Button className="ball" aria-label="View continents on the world map">
-      <canvas ref={canvas} id="planet" width={400} height={400} />
+      <canvas ref={canvas} id="planet" aria-busy="true" width={400} height={400} />
     </Button>
     <Button className="earthlink" id="locate" disabled={finding} onClick={locate}>আমার অবস্থান</Button>
     <span role="status" id="locStatus" className={styles.location} hidden={!status}>{status}</span>

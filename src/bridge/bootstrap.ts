@@ -10,7 +10,7 @@ const identity = (): Promise<Identity> => import(/* webpackIgnore: true */ '/cor
 const engine = (): Promise<Engine> => import(/* webpackIgnore: true */ '/core/engine.js')
 
 const arrays: Record<string,string[]> = {
-  countries: ["atlas", "shapes"],
+  countries: ["atlas"], shapes:["shapes"],
   regions: ["RAW_DIVISIONS", "RAW_DISTRICTS", "RAW_UPAZILAS", "RAW_UNIONS", "RAW_VILLAGES", "westBengal"],
   community: ["cmPeople", "cmTopics", "cmSeed"],
   courses: ["wmCourses"], library: ["wmBooks"], news: ["wmStories"]
@@ -28,7 +28,7 @@ const indexedRows: Record<string,[string,number,number]> = {
 };
 
 async function readData(name: string): Promise<Dataset> {
-  const path = "./data/" + name + ".json";
+  const path = "/data/" + (name==="countries"?"atlas":name) + ".json";
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 20000);
   try {
@@ -61,7 +61,7 @@ async function readData(name: string): Promise<Dataset> {
     }
     if (name === "maps" && (!data?.gzip || typeof data.gzip !== "string")) throw Error("Invalid gzip");
     const catalog=await identity()
-    catalog.validateDataset(name,data)
+    catalog.validateDataset(name==='countries'?'atlas':name,data)
     return await catalog.bindCatalog(data);
   } catch (cause) {
     throw Error(path + ": " + (cause instanceof Error ? cause.message : String(cause)), {cause});
@@ -72,37 +72,45 @@ async function readData(name: string): Promise<Dataset> {
 
 export async function prepareWorldMirror(signal: AbortSignal) {
   if (!location.hash) history.replaceState(null, "", "#/");
-  const names = ["media", "countries", "regions", "news",
-    "community", "library", "courses"];
+  const names = ['media','countries','regions']
+  const requests = new Map<string,Promise<Dataset>>()
+  function load(name:string) {
+    const current=requests.get(name)
+    if(current)return current
+    const task=readData(name).finally(()=>requests.delete(name))
+    requests.set(name,task)
+    return task
+  }
+  // Check the session alongside public assets. Never cache private responses.
+  const session=process.env.NEXT_PUBLIC_WM_REMOTE==='true'
+    ? remote().then(value=>({value}),error=>({error})) : undefined
   const [{start}, entries] = await Promise.all([
-    engine(),
-    Promise.all(names.map(async name => {
-      try {
-        return [name, await readData(name)] as const;
-      } catch (error) {
-        if (["media", "countries", "regions"].includes(name)) throw error;
-        console.error(error);
-        return [name, null] as const;
-      }
-    }))
-  ]);
-  if (signal.aborted) return;
-  const data = Object.fromEntries(entries);
-  Object.assign(data,{createActivity})
+    engine(), Promise.all(names.map(async name=>[name,await load(name)] as const))
+  ])
+  if (signal.aborted) return
+  const data = Object.fromEntries(entries)
+  Object.assign(data,{createActivity,session})
   if(process.env.NEXT_PUBLIC_WM_REMOTE==='true')Object.assign(data,{remote,pilot:process.env.NEXT_PUBLIC_WM_PILOT==='true'})
   const media = data.media as Record<string,string>;
   function resolveMedia(key: string) {
     if (!Object.hasOwn(media, key) || !media[key]) throw Error("Missing media.json key " + key);
     return media[key];
   }
-  data.countries = JSON.parse(JSON.stringify(data.countries),
-    (_, v) => typeof v === "string" && v.startsWith("@media:")
-      ? resolveMedia(v.slice(7)) : v);
+  // Resolve only the branches that contain media without duplicating the atlas.
+  function resolveTree(node:Dataset){
+    for(const [key,value] of Object.entries(node)){
+      if(typeof value==='string'&&value.startsWith('@media:'))node[key]=resolveMedia(value.slice(7))
+      else if(value&&typeof value==='object')resolveTree(value as Dataset)
+    }
+  }
+  for(const [key,value] of Object.entries(data.countries)){
+    if(key!=='atlas'&&value&&typeof value==='object')resolveTree(value as Dataset)
+  }
   for (const k of ["news", "books", "authors"]) {
     document.documentElement.style.setProperty(
       "--wm-" + k, 'url("' + media[k] + '")');
   }
-  return {logo: media.logo, start: (shell: ShellBridge) => start(data, readData, shell)}
+  return {logo: media.logo, start: (shell: ShellBridge) => start(data, load, shell)}
 }
 
 export type PreparedApp = NonNullable<Awaited<ReturnType<typeof prepareWorldMirror>>>
