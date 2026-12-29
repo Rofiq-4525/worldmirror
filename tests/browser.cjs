@@ -28,7 +28,7 @@ console.log('Evidence:', out)
 const server = http.createServer((req,res)=>{
   const file=req.url==='/'?'index.html':req.url.slice(1)
   if(file==='index.html'&&failures.has('offline')){req.socket.destroy();return}
-  if(file.includes('..')||!/^(index\.html|sw\.js|manifest\.webmanifest|offline\.html|pwa\/[\w.-]+|library\/(ebooks|magazines)\/[a-z0-9-]+\.(webp|pdf)|_next\/static\/[\w./-]+|core\/((engine|storage|identity|validation|registry|explorer\/globe)\.js|(?:base|tokens)\.css|fonts\/[\w.]+)|data\/\w+\.json)$/.test(file)||(!assets.has(file)&&!fs.existsSync(path.join(dist,file)))){
+  if(file.includes('..')||!/^(index\.html|sw\.js|manifest\.webmanifest|offline\.html|pwa\/[\w.-]+|courses\/[a-z0-9-]+\.webp|library\/(ebooks|magazines)\/[a-z0-9-]+\.(webp|pdf)|_next\/static\/[\w./-]+|core\/((engine|storage|identity|validation|registry|explorer\/globe)\.js|(?:base|tokens)\.css|fonts\/[\w.]+)|data\/\w+\.json)$/.test(file)||(!assets.has(file)&&!fs.existsSync(path.join(dist,file)))){
     res.writeHead(404);res.end();return
   }
   const type={webp:'image/webp',pdf:'application/pdf',png:'image/png',webmanifest:'application/manifest+json',html:'text/html',js:'text/javascript',css:'text/css',json:'application/json'}

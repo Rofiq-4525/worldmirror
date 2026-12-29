@@ -161,6 +161,31 @@ require('./browser.cjs')('Staging',async({open,go,ev,click,until,fixtures,send})
     if(!member)await ev('localStorage.removeItem("test-login")')
     for(const [route,word] of [['world-news','news'],['library','books'],['study','courses'],['quiz','courses']]){
       await open(route)
+      if(route==='study'||route==='quiz'){
+        await until('document.querySelectorAll(".csTile img").length===13')
+        assert.equal(await ev('document.querySelector(".csTile b").textContent'),'Comparative Ideology Study')
+        await click('.csTile')
+        if(!member){
+          const selector=route==='study'?'[data-cs=complete]':'[data-answer="0"]'
+          await click(selector)
+          await until('!!document.querySelector("#joinMirror")')
+          await click('#joinMirror section > button')
+          continue
+        }
+        if(route==='study'){
+          await until('document.querySelectorAll("[data-lesson]").length===2')
+          await click('[data-cs=complete]')
+          await until('document.querySelectorAll("[data-lesson]")[1]?.getAttribute("aria-pressed")==="true"')
+        }else{
+          await until('document.querySelectorAll("[data-answer]").length===3')
+          await click('[data-answer="0"]')
+          await click('[data-cs=next]')
+          await click('[data-answer="1"]')
+          await click('[data-cs=next]')
+          await until('document.querySelector(".csBody h2")?.textContent==="Score · 2 / 2"')
+        }
+        continue
+      }
       if(route==='library'){
         await until('document.querySelectorAll(".sampleShelf article").length===7')
         assert.equal(await ev('document.querySelectorAll(".sampleShelf a[download]").length'),7)

@@ -2,6 +2,8 @@ main.cs :global(.wnTopics){padding-inline:24px}
 .csGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
 .csTile{display:block;width:100%;border-radius:13px;overflow:hidden;background:#fff;border:1px solid #dce3e9;text-align:left;color:#162f4c;height:100%}
 .csPic{display:block;position:relative;overflow:hidden;aspect-ratio:1.75}
+.csPic img{display:block;width:100%;height:100%;object-fit:cover}
+.csHero .csPic img{object-position:center 70%}
 .csPic :global(.lbArt){position:absolute;bottom:-5%;border-radius:0;box-shadow:none}
 .csHero .csPic{aspect-ratio:3.2}
 .csHero .csPic :global(.lbArt){bottom:-30%}

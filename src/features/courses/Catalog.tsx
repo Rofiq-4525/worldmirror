@@ -15,7 +15,10 @@ function Tile({course,quiz,progress,open}:TileProps) {
     : !progress?.started ? total+' lessons · 1 quiz' : done===total ? 'Completed' : done+' of '+total+' lessons'
   const style = {'--x':book%3*50+'%', '--y':Math.floor(book/3)*50+'%'} as CSSProperties
   return <Button className={css('csTile')} data-course={index} onClick={()=>open(index)}>
-    <span aria-hidden="true" className={css('csPic')}><span className="lbArt" style={style} /></span>
+    <span aria-hidden="true" className={css('csPic')}>{
+      course.identity.cover ? <img src={'/courses/'+course.identity.cover+'.webp'} alt="" loading="lazy"/> :
+        <span className="lbArt" style={style} />
+    }</span>
     <span className={css('csCaption')}><small>{category}</small><b>{title}</b><em>{caption}</em></span>
   </Button>
 }

@@ -15,7 +15,8 @@ export function checkRow(key,row,def,tables){
   else if(key==='wmStories')check(row.length===4&&row.every(text)&&/^[A-Z]{2}$/.test(row[0]),key)
   else if(key==='wmBooks')check(row.length===6&&index(row[1],tables.cmPeople.length)&&row.every((v,i)=>i===1||text(v)),key)
   else if(key==='wmCourses'){
-    check(index(row[0],tables.wmBooks.length)&&tables.wmBooks[row[0]].id===def.book&&
+    const linked=def.book===null ? row[0]===-1 : index(row[0],tables.wmBooks.length)&&tables.wmBooks[row[0]].id===def.book
+    check(linked&&
       text(row[1])&&text(row[2])&&row.length===3+def.lessons.length,key)
     for(const lesson of row.slice(3)){
       check(array(lesson)&&lesson.length===6&&lesson.slice(0,4).every(text)&&

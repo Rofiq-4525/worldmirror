@@ -4,6 +4,6 @@ export const registry:{
   cmTopics:Entry[]
   cmSeed:(Entry & {alias:string})[]
   wmBooks:(Entry & {edition:string})[]
-  wmCourses:(Entry & {book:string,quiz:string,lessons:string[]})[]
+  wmCourses:(Entry & {book:string|null,cover?:string,quiz:string,lessons:string[]})[]
   wmStories:Entry[]
 }

@@ -1,6 +1,6 @@
 export type Lesson = [title:string, text:string, practice:string, question:string, options:string[], correct:number]
 type CourseRow = [book:number, title:string, category:string, ...lessons:Lesson[]]
-type Identity = {quiz:string, lessons:string[]}
+type Identity = {cover?:string, quiz:string, lessons:string[]}
 export type Course = {
   index:number
   book:number

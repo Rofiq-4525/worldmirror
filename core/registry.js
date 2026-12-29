@@ -286,6 +286,162 @@ export const registry = {
         "lesson-2940b0d1-6881-4ff4-80bf-3a4919324fe4"
       ],
       "book": "book-f458ba5a-d2dd-497d-809d-c5b2d9bd8f7c"
+    },
+    {
+      "legacy": 5,
+      "id": "course-c1a12085-e035-466a-be55-7ca0ee435a7d",
+      "sha256": "dfbe9f8e0ba2d5a0fdf9e7fad0485df59874661ab92ea072e8b5cbbf045d1c87",
+      "quiz": "quiz-03b6e679-ba63-47b8-b9c1-3f7c317df7e7",
+      "lessons": [
+        "lesson-209e7b0d-03e7-45fd-ba8a-2bbc3ad7ed86",
+        "lesson-68792a12-b3fc-42b8-a6b5-c3cdd0becf4b"
+      ],
+      "book": null,
+      "cover": "comparative-ideology-study"
+    },
+    {
+      "legacy": 6,
+      "id": "course-bc6e7611-4410-4547-91c7-1f743469f3b9",
+      "sha256": "f7dd0a271bfd0fcaa2377679776b1e35958e2f591900059b9ffb85ae9a2efc12",
+      "quiz": "quiz-f6391de0-128c-4bfe-91e9-64d1655abea0",
+      "lessons": [
+        "lesson-0360830d-2978-468f-a998-13b09b0e7e3d",
+        "lesson-fbfc1627-264b-4e3a-a3ff-6a0c4083df43"
+      ],
+      "book": null,
+      "cover": "international-alignment-study"
+    },
+    {
+      "legacy": 7,
+      "id": "course-dba7ddc9-29b3-4b48-a775-1680819eb915",
+      "sha256": "af2f2cb4ee5a46688dd92c82da314fe37b2b281015e3a5311f980113d915a849",
+      "quiz": "quiz-b2d7b2aa-ee0a-41dc-9114-ccdeb16c0f2a",
+      "lessons": [
+        "lesson-a0b351bd-5e8b-459e-ac26-8c2796de2713",
+        "lesson-df454925-9c3b-45b9-9787-d62d616cbfe7"
+      ],
+      "book": null,
+      "cover": "world-economy-study"
+    },
+    {
+      "legacy": 8,
+      "id": "course-54193d9e-8e30-4f43-b76e-92dd8b78ed7b",
+      "sha256": "8721846579581b705bf634149067d09d8c8a5c6dc3820d0402ca62d927a44e06",
+      "quiz": "quiz-3b0a88a5-4d32-4e46-99e2-556adb74a30a",
+      "lessons": [
+        "lesson-40c7aeae-880f-4fee-ade8-be9b556d659c",
+        "lesson-112316ff-8cc3-4bc4-ae95-ab35dd5365ad"
+      ],
+      "book": null,
+      "cover": "understanding-geopolitics"
+    },
+    {
+      "legacy": 9,
+      "id": "course-16984cf9-4504-4577-9154-954f632ad2f2",
+      "sha256": "4ef25a19d4a23e11a7ca816a7ab03088d8c42dd0cca9dde0559b0b52c993e085",
+      "quiz": "quiz-47c238dd-8018-4309-b6cd-4ad9976b1991",
+      "lessons": [
+        "lesson-743c67b7-574b-4d8b-aebf-800cf757a212",
+        "lesson-adf3625f-4adb-4fa0-a272-95813bd93044"
+      ],
+      "book": null,
+      "cover": "diplomacy-negotiation"
+    },
+    {
+      "legacy": 10,
+      "id": "course-9127e22f-0bce-4f0c-ba03-ed97730d9e8f",
+      "sha256": "17411d1054dc90226d85705de5bf04488709fc592d48c2ff99b61d91ace81c1c",
+      "quiz": "quiz-31372e8d-6548-4b13-8586-6ce55addb0d8",
+      "lessons": [
+        "lesson-3b124b88-c040-4baf-8e58-4adbb1e164c7",
+        "lesson-a237f024-ab57-496c-b9fe-8a40b0bc3251"
+      ],
+      "book": null,
+      "cover": "world-history-study"
+    },
+    {
+      "legacy": 11,
+      "id": "course-90577f96-0e51-44c7-b8de-f809f98c2c60",
+      "sha256": "9e03944e98ecdf4a0278f78fc575a52e1ac756f09dc46816d54ccca37274d2a2",
+      "quiz": "quiz-c79e5d2c-1b6a-4141-89eb-be04fde0616b",
+      "lessons": [
+        "lesson-7a9c478b-2c85-4385-8309-733d7ca1b17c",
+        "lesson-9d6e29a4-0a6e-4ed8-b52d-fc0b0c58819a"
+      ],
+      "book": null,
+      "cover": "general-journalism"
+    },
+    {
+      "legacy": 12,
+      "id": "course-b3beed3d-2c6f-462f-a0a3-38ed8dc2cdef",
+      "sha256": "a8c35be7a5be0a1f0fb9debc5e52bfabc075e12e36c7957f4786c78a32c2198d",
+      "quiz": "quiz-96e05ac9-b9f7-4f8c-94f7-c1f8b706c05e",
+      "lessons": [
+        "lesson-1bceedbb-a6a3-4053-85fa-2e096871ea45",
+        "lesson-69e8a751-335b-48d5-99d4-1fcaa80c23db"
+      ],
+      "book": null,
+      "cover": "general-geography"
+    },
+    {
+      "legacy": 13,
+      "id": "course-3f7fab93-2974-48e2-aa23-864d9eaa6d27",
+      "sha256": "1e2d8e2386d2749f1b5dd24dc9839a90276b5931816009e123df322026903962",
+      "quiz": "quiz-d669fb64-9142-40f0-aaf0-856decf012fa",
+      "lessons": [
+        "lesson-d8361cea-eae8-4f82-9546-3c608b13e9a7",
+        "lesson-02204d0d-0699-4800-a118-e9a402cf26a8"
+      ],
+      "book": null,
+      "cover": "energy-resources-study"
+    },
+    {
+      "legacy": 14,
+      "id": "course-88328464-e35d-44da-bdba-a97910604bb3",
+      "sha256": "58d37534330333c359c66c0b09eec47c31547049e42c88a3250ee4fce4392581",
+      "quiz": "quiz-da5b289a-d18e-4959-9491-492e7ddb9623",
+      "lessons": [
+        "lesson-2a7cf383-c0e2-4d3a-bcf6-3fd397c9fd2b",
+        "lesson-5e4f5784-d4ee-4fec-89b9-bc0ba436c8a2"
+      ],
+      "book": null,
+      "cover": "technology-society"
+    },
+    {
+      "legacy": 15,
+      "id": "course-633202f5-2fc0-4994-a52b-66a407cb5f42",
+      "sha256": "208b88906b6654500947e28ca42159b5fafbba208744496dbbf1c686bd9626bb",
+      "quiz": "quiz-f1185741-8175-47f9-baea-eeac56d6f990",
+      "lessons": [
+        "lesson-b1e1333f-1601-4d72-9239-51a964607593",
+        "lesson-bb67a558-0094-4814-9790-46ebe4ea3c1a"
+      ],
+      "book": null,
+      "cover": "population-urban-studies"
+    },
+    {
+      "legacy": 16,
+      "id": "course-ec52ec46-75bf-4a5c-85bf-e9418e396850",
+      "sha256": "2adf8f5d52945cbca964a948a20e52f06f7a194934e8001337e68444cf81c14c",
+      "quiz": "quiz-1fcdf695-26aa-47a9-9aa2-8fed7fc991e4",
+      "lessons": [
+        "lesson-850677a8-a08c-4181-b3ef-0a537b1f3053",
+        "lesson-0e2b1b91-0235-48e2-a9a5-65cc400ca48d"
+      ],
+      "book": null,
+      "cover": "food-agriculture-study"
+    },
+    {
+      "legacy": 17,
+      "id": "course-cd29608b-95e3-46ed-816b-8fa0af3f310d",
+      "sha256": "cb5c5a1b583162df0cb3ef1aa49f9ea27c998bab8475a601def4378925f3f640",
+      "quiz": "quiz-45f7d4fe-d9e7-49b9-91b2-3ec75b6e39f6",
+      "lessons": [
+        "lesson-1d926ce6-1b11-4fe4-b80f-37360239abac",
+        "lesson-c4f9d152-cc61-48b2-8902-cd776d462571"
+      ],
+      "book": null,
+      "cover": "understanding-geology"
     }
   ]
 }
