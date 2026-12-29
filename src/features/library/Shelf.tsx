@@ -11,7 +11,7 @@ function Grid({books,open}:GridProps) {
   return <div className={css('lbGrid')}>
     {books.map(book=><Button key={book.index} className={css('lbTile')}
       data-read={book.index} onClick={()=>open(book.index)}>
-      <Cover book={book} /><b>{book.title}</b><small>{book.writer}</small>
+      <Cover book={book} /><b>{book.title}</b>
     </Button>)}
   </div>
 }
@@ -65,7 +65,7 @@ export function Shelf({books,samples,reading,initial,remember,normalize,open}:Pr
         </Button>)}
       </>}
       <h2>{shelf.count&&!query&&tab===0?(kind?'Magazines':'E-books'):heading}</h2>
-      {releases.view}
+      {releases.has&&<div className={css('lbGrid')}>{releases.view}</div>}
       {shelf.count>0&&<SampleShelf groups={shelf.groups}/>}
       {!visible.length ? releases.has||shelf.count?null: <div className="wnEmpty">
         {samples&&tab!==4?'No matching titles.':!books.length?'No books published yet.':tab===4?'Open a title and tap Save to keep it here.':'No matching titles.'}
