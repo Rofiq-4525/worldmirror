@@ -29,10 +29,7 @@ export function SampleShelf({groups}:{groups:{name:string,items:Edition[]}[]}){
           return <article key={item.id}>
             <a className={css('lbTile')} href={path+'.pdf'} aria-label={item.title+' '+year+' · নমুনা PDF'}>
               <img width="420" height="595" loading="lazy" src={path+'.webp'} alt=""/>
-              <b lang="bn">{group.name?year:item.title+(year?' · '+year:'')}</b>
-              <small lang="bn">{item.topic}</small>
             </a>
-            <span lang="bn">নমুনা PDF</span>
             <Actions href={path+'.pdf'} title={item.title+' '+year}/>
           </article>
         })}

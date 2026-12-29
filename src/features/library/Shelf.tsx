@@ -10,8 +10,8 @@ type GridProps = {books:Book[],open(index:number):void}
 function Grid({books,open}:GridProps) {
   return <div className={css('lbGrid')}>
     {books.map(book=><Button key={book.index} className={css('lbTile')}
-      data-read={book.index} onClick={()=>open(book.index)}>
-      <Cover book={book} /><b>{book.title}</b>
+      aria-label={book.title} data-read={book.index} onClick={()=>open(book.index)}>
+      <Cover book={book} />
     </Button>)}
   </div>
 }
